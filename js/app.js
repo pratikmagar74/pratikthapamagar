@@ -5,31 +5,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const navItems = document.querySelectorAll('.nav-item');
     const tabContents = document.querySelectorAll('.tab-content');
 
+    function switchTab(tabId) {
+        navItems.forEach(i => {
+            const navBtn = i.querySelector('button');
+            i.classList.toggle('active', navBtn.getAttribute('data-tab') === tabId);
+        });
+        tabContents.forEach(t => {
+            t.classList.toggle('active', t.id === tabId);
+        });
+
+        // Leaflet bugfix: If the map container was hidden, size calculations
+        // fail. We must trigger map.invalidateSize() when the map tab becomes visible.
+        if (tabId === 'webgis-tab' && map) {
+            setTimeout(() => {
+                map.invalidateSize();
+                // Fit bounds to ensure map is centered nicely
+                if (geojsonLayer) {
+                    map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
+                }
+            }, 100);
+        }
+    }
+
     navItems.forEach(item => {
         const btn = item.querySelector('button');
-        btn.addEventListener('click', () => {
-            // Remove active class from all items and tabs
-            navItems.forEach(i => i.classList.remove('active'));
-            tabContents.forEach(t => t.classList.remove('active'));
-
-            // Add active class to clicked item and corresponding tab
-            item.classList.add('active');
-            const tabId = btn.getAttribute('data-tab');
-            const targetTab = document.getElementById(tabId);
-            targetTab.classList.add('active');
-
-            // Leaflet bugfix: If the map container was hidden, size calculations
-            // fail. We must trigger map.invalidateSize() when the map tab becomes visible.
-            if (tabId === 'webgis-tab' && map) {
-                setTimeout(() => {
-                    map.invalidateSize();
-                    // Fit bounds to ensure map is centered nicely
-                    if (geojsonLayer) {
-                        map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
-                    }
-                }, 100);
-            }
-        });
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
     });
 
     // ----------------------------------------------------
@@ -50,15 +50,15 @@ document.addEventListener('DOMContentLoaded', () => {
     L.control.zoom({ position: 'topleft' }).addTo(map);
 
     // Define Basemaps
+    const esriAttribution = 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community';
+
     const basemaps = {
-        light: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-            subdomains: 'abcd',
+        light: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: esriAttribution,
             maxZoom: 20
         }),
-        dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-            subdomains: 'abcd',
+        dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: esriAttribution,
             maxZoom: 20
         }),
         satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {

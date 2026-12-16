@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pratik Thapa Magar | Geomatics Engineering Portfolio</title>
-    <meta name="description" content="Professional CV and Interactive WebGIS Dashboard of Pratik Thapa Magar, Geomatics Engineering Student at Kathmandu University.">
+    <meta name="description" content="Professional CV and Interactive WebGIS Dashboard of Pratik Thapa Magar, Geomatics Engineering Graduate from Kathmandu University.">
     
     <!-- Leaflet.js CSS from CDN -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
@@ -20,17 +20,23 @@
     <header>
         <div class="container nav-container">
             <div class="logo">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary-color)">
-                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                    <polyline points="2 17 12 22 22 17"></polyline>
-                    <polyline points="2 12 12 17 22 12"></polyline>
-                </svg>
-                <span>Pratik</span>.Geomatics
+                <div class="logo-icon">
+                    <svg width="28" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path>
+                        <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path>
+                        <path d="M22 10v4.5"></path>
+                        <circle cx="22" cy="16" r="1.1"></circle>
+                        <path d="M22 17.1l-1.2 3h2.4z"></path>
+                    </svg>
+                </div>
+                <div class="logo-caption">
+                    <span class="logo-title">Geomatics Engineer</span>
+                </div>
             </div>
             <nav>
                 <ul class="nav-menu">
                     <li class="nav-item active">
-                        <button data-tab="cv-tab">Curriculum Vitae</button>
+                        <button data-tab="cv-tab">CV</button>
                     </li>
                     <li class="nav-item">
                         <button data-tab="webgis-tab">WebGIS Dashboard</button>
@@ -42,7 +48,7 @@
 
     <!-- Main Content Area -->
     <main class="container">
-        
+
         <!-- PART A: Curriculum Vitae -->
         <section id="cv-tab" class="tab-content active">
             <div class="profile-section">
@@ -52,10 +58,21 @@
                     <div class="profile-avatar-container">
                         <img src="profile.jpg" alt="Pratik Thapa Magar" class="profile-avatar">
                         <h1 class="profile-name">Pratik Thapa Magar</h1>
-                        <p class="profile-title">Geomatics Engineering Student</p>
+                        <p class="profile-title">Geomatics Engineering Graduate</p>
                     </div>
                     
                     <ul class="contact-list">
+                        <!-- Phone -->
+                        <li class="contact-item">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                            </svg>
+                            <div>
+                                <strong>Phone</strong>
+                                <a href="tel:+9779840986193">+977 9840986193</a>
+                            </div>
+                        </li>
+
                         <!-- Email -->
                         <li class="contact-item">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -90,7 +107,7 @@
                             </svg>
                             <div>
                                 <strong>GitHub</strong>
-                                <a href="https://github.com/magarpratik74-afk" target="_blank" rel="noopener">pratikthapamagar</a>
+                                <a href="https://github.com/pratikmagar74" target="_blank" rel="noopener">pratikmagar74</a>
                             </div>
                         </li>
 
@@ -135,7 +152,7 @@
                             <h2 class="section-title">Professional Summary</h2>
                         </div>
                         <p class="summary-text">
-                            Geomatics Engineering student at Kathmandu University with academic experience in GIS, remote sensing, photogrammetry, web mapping, and land administration. Worked on projects involving drone data processing, spatial analysis, and site suitability assessment using AHP. Familiar with Python, C/C++, Java, PostgreSQL, and PostGIS. Interested in applying geospatial technologies to real-world environmental and planning problems.
+                            Motivated Geomatics Engineering graduate with a strong interest in surveying, GIS, remote sensing, and geospatial technologies. Eager to apply academic knowledge in practical settings while continuously developing technical skills. A quick learner with strong teamwork, adaptability, and problem-solving abilities.
                         </p>
                     </section>
 
@@ -143,11 +160,29 @@
                     <section class="cv-section">
                         <div class="section-title-wrapper">
                             <div class="section-icon">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                    <defs>
+                                        <g id="skills-gear" stroke="#ffffff" stroke-width="0.5">
+                                            <circle r="3.4"></circle>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2"></rect>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2" transform="rotate(45)"></rect>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2" transform="rotate(90)"></rect>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2" transform="rotate(135)"></rect>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2" transform="rotate(180)"></rect>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2" transform="rotate(225)"></rect>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2" transform="rotate(270)"></rect>
+                                            <rect x="-0.7" y="-4.6" width="1.4" height="2" transform="rotate(315)"></rect>
+                                            <circle r="1.3" fill="#ffffff" stroke="none"></circle>
+                                        </g>
+                                    </defs>
+                                    <use href="#skills-gear" transform="translate(7 6.5)"></use>
+                                    <use href="#skills-gear" transform="translate(16 5.4) scale(0.72)"></use>
+                                    <use href="#skills-gear" transform="translate(12 10.8) scale(0.8)"></use>
+                                    <path fill-rule="evenodd" d="M4.5 21v-1.2c0-2.9 2.3-5.3 5.2-5.3h4.6c2.9 0 5.2 2.4 5.2 5.3V21H4.5zm5.5-6.5 2 2.6 2-2.6z"></path>
+                                    <path d="M12 16.4l.7 1.1-.7 2.3-.7-2.3z"></path>
                                 </svg>
                             </div>
-                            <h2 class="section-title">Key Technical Skills</h2>
+                            <h2 class="section-title">Skills</h2>
                         </div>
                         
                         <div class="skills-grid">
@@ -155,14 +190,18 @@
                             <div class="skill-category">
                                 <h3 class="skill-category-title"><span></span>GIS & Remote Sensing</h3>
                                 <div class="skill-tags">
+                                    <span class="skill-tag">ArcMap</span>
                                     <span class="skill-tag">QGIS</span>
                                     <span class="skill-tag">ArcGIS Pro</span>
-                                    <span class="skill-tag">Google Earth Engine</span>
-                                    <span class="skill-tag">UAV Photogrammetry</span>
+                                    <span class="skill-tag">Thematic Mapping</span>
                                     <span class="skill-tag">Spatial Analysis</span>
+                                    <span class="skill-tag">LULC Mapping</span>
+                                    <span class="skill-tag">Satellite Image Processing</span>
+                                    <span class="skill-tag">GeoServer</span>
+                                    <span class="skill-tag">Web GIS Development</span>
                                 </div>
                             </div>
-                            
+
                             <!-- Web & Programming -->
                             <div class="skill-category">
                                 <h3 class="skill-category-title"><span></span>Programming & Web</h3>
@@ -171,9 +210,40 @@
                                     <span class="skill-tag">C++</span>
                                     <span class="skill-tag">Python</span>
                                     <span class="skill-tag">Java</span>
-                                    <span class="skill-tag">HTML5 / CSS3</span>
+                                    <span class="skill-tag">HTML</span>
+                                    <span class="skill-tag">CSS</span>
                                     <span class="skill-tag">JavaScript</span>
-                                    <span class="skill-tag">Leaflet.js</span>
+                                    <span class="skill-tag">Vue.js</span>
+                                    <span class="skill-tag">Django</span>
+                                    <span class="skill-tag">REST API Integration</span>
+                                </div>
+                            </div>
+
+                            <!-- Surveying & GNSS -->
+                            <div class="skill-category">
+                                <h3 class="skill-category-title"><span></span>Surveying & GNSS</h3>
+                                <div class="skill-tags">
+                                    <span class="skill-tag">Total Station</span>
+                                    <span class="skill-tag">DGPS</span>
+                                    <span class="skill-tag">Leveling</span>
+                                    <span class="skill-tag">Traversing</span>
+                                    <span class="skill-tag">Triangulation</span>
+                                    <span class="skill-tag">Tacheometry Survey</span>
+                                    <span class="skill-tag">Plane Table Survey</span>
+                                </div>
+                            </div>
+
+                            <!-- Interpersonal Skills -->
+                            <div class="skill-category">
+                                <h3 class="skill-category-title"><span></span>Interpersonal Skills</h3>
+                                <div class="skill-tags">
+                                    <span class="skill-tag">Teamwork & Collaboration</span>
+                                    <span class="skill-tag">Communication</span>
+                                    <span class="skill-tag">Problem Solving</span>
+                                    <span class="skill-tag">Time Management</span>
+                                    <span class="skill-tag">Adaptability</span>
+                                    <span class="skill-tag">Quick Learning</span>
+                                    <span class="skill-tag">Attention to Detail</span>
                                 </div>
                             </div>
 
@@ -181,10 +251,8 @@
                             <div class="skill-category">
                                 <h3 class="skill-category-title"><span></span>Databases</h3>
                                 <div class="skill-tags">
-                                    <span class="skill-tag">PostgreSQL</span>
-                                    <span class="skill-tag">PostGIS</span>
-                                    <span class="skill-tag">SQLite</span>
-                                    <span class="skill-tag">MySQL</span>
+                                    <span class="skill-tag">PostgreSQL / PostGIS</span>
+                                    <span class="skill-tag">Geospatial Database Management</span>
                                 </div>
                             </div>
 
@@ -200,6 +268,37 @@
                         </div>
                     </section>
 
+                    <!-- Work Experience -->
+                    <section class="cv-section">
+                        <div class="section-title-wrapper">
+                            <div class="section-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                </svg>
+                            </div>
+                            <h2 class="section-title">Work Experience</h2>
+                        </div>
+
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-meta">
+                                    <h3 class="timeline-title">Web GIS Intern</h3>
+                                    <span class="timeline-date">September 2026 – Present</span>
+                                </div>
+                                <p class="timeline-subtitle">ThimiTech Pvt. Ltd. | Madhyapur Thimi, Bhaktapur, Nepal</p>
+                                <ul class="timeline-desc timeline-bullets">
+                                    <li>Assisted in developing and maintaining web-based GIS applications.</li>
+                                    <li>Worked with Django, Python, PostgreSQL, and REST APIs for backend development.</li>
+                                    <li>Gained practical experience with GeoServer and geospatial data integration.</li>
+                                    <li>Participated in website testing, debugging, and technical documentation.</li>
+                                    <li>Collaborated with team members to develop and improve web applications.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
                     <!-- Academic and Project History -->
                     <section class="cv-section">
                         <div class="section-title-wrapper">
@@ -209,34 +308,100 @@
                                     <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
                                 </svg>
                             </div>
-                            <h2 class="section-title">Projects & Experience</h2>
+                            <h2 class="section-title">Projects & Field Survey Experience</h2>
                         </div>
                         
                         <div class="timeline">
+                            <!-- Final Year Project -->
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-meta">
+                                    <h3 class="timeline-title">Spatio-Temporal Assessment of Forest Change, Fragmentation and Connectivity in Chitwan District, Nepal (2005–2025) Using Machine Learning and Landscape Metrics</h3>
+                                    <span class="timeline-date">Final Year | 2026</span>
+                                </div>
+                                <p class="timeline-subtitle">Final Year Project</p>
+                                <ul class="timeline-desc timeline-bullets">
+                                    <li>Applied machine learning techniques to classify Land Use/Land Cover (LULC) across five study years using remote sensing and GIS.</li>
+                                    <li>Assessed forest cover dynamics, fragmentation, and structural connectivity using landscape metrics.</li>
+                                    <li>Achieved 90.5–97.3% overall classification accuracy, with Kappa coefficients of 0.881–0.966.</li>
+                                    <li>Quantified 125.68 km² of gross forest change despite a relatively small net forest area decline of 1.1% (2005–2025).</li>
+                                    <li>Analyzed forest edge dynamics, spatial patterns of change, river proximity, and forest-to-agriculture transitions to support forest conservation and management.</li>
+                                </ul>
+                            </div>
+
                             <!-- Project 1 -->
                             <div class="timeline-item">
                                 <div class="timeline-dot"></div>
                                 <div class="timeline-meta">
-                                    <h3 class="timeline-title">GIS-based Dam Site Suitability Analysis for Reservoir in Lumbini Province</h3>
-                                    <span class="timeline-date">Academic Project</span>
+                                    <h3 class="timeline-title">GIS-Based Dam Site Suitability Analysis for Reservoir Using AHP in Lumbini Province, Nepal</h3>
+                                    <span class="timeline-date">5th Semester | 2025</span>
                                 </div>
-                                <p class="timeline-subtitle">Spatial Analyst & AHP Modeler</p>
-                                <p class="timeline-desc">
-                                    Designed and executed a multi-criteria site selection model using the Analytic Hierarchy Process (AHP) in a GIS environment. Integrated hydrological, geological, slope, and socio-economic datasets to identify optimal reservoir locations while minimizing structural hazard and environmental vulnerability.
-                                </p>
+                                <p class="timeline-subtitle">Semester Project</p>
+                                <ul class="timeline-desc timeline-bullets">
+                                    <li>Applied the Analytical Hierarchy Process (AHP) to weight multiple site selection criteria.</li>
+                                    <li>Integrated hydrological, geological, topographic, and socio-economic spatial datasets in a GIS environment.</li>
+                                    <li>Produced a dam site suitability map to support reservoir planning and decision-making.</li>
+                                </ul>
                             </div>
 
                             <!-- Project 2 -->
                             <div class="timeline-item">
                                 <div class="timeline-dot"></div>
                                 <div class="timeline-meta">
-                                    <h3 class="timeline-title">UAV Photogrammetry & Orthomosaic Generation</h3>
-                                    <span class="timeline-date">Practical Project</span>
+                                    <h3 class="timeline-title">Land Use/Land Cover Classification of Dhulikhel Municipality Using Satellite Imagery</h3>
+                                    <span class="timeline-date">7th Semester | 2026</span>
                                 </div>
-                                <p class="timeline-subtitle">Drone Data Analyst</p>
-                                <p class="timeline-desc">
-                                    Processed raw UAV aerial imagery utilizing professional photogrammetry tools (Pix4D, WebODM) to generate high-resolution orthomosaics, Digital Elevation Models (DEMs), and 3D point clouds. Verified accuracy using Ground Control Points (GCPs) surveyed via GNSS receivers.
-                                </p>
+                                <p class="timeline-subtitle">Course Project (Remote Sensing)</p>
+                                <ul class="timeline-desc timeline-bullets">
+                                    <li>Performed supervised and unsupervised classification of Landsat 8 satellite imagery using ArcGIS Pro.</li>
+                                    <li>Processed satellite imagery and compared the performance of both classification methods.</li>
+                                    <li>Generated LULC maps and evaluated classification accuracy using a confusion matrix and Kappa coefficient.</li>
+                                </ul>
+                            </div>
+
+                            <!-- Project 3 -->
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-meta">
+                                    <h3 class="timeline-title">GIS-Based Flood Susceptibility Mapping of Bardiya District Using Multi-Criteria Evaluation (MCE)</h3>
+                                    <span class="timeline-date">4th Semester | 2024</span>
+                                </div>
+                                <p class="timeline-subtitle">Course Project (GIS)</p>
+                                <ul class="timeline-desc timeline-bullets">
+                                    <li>Applied a GIS-Based Multi-Criteria Evaluation (MCE) approach to assess flood susceptibility.</li>
+                                    <li>Integrated topographic, hydrological, and land use factors using weighted overlay analysis.</li>
+                                    <li>Produced a flood susceptibility map to support flood risk assessment and planning.</li>
+                                </ul>
+                            </div>
+
+                            <!-- Field Survey Camp 4th Semester -->
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-meta">
+                                    <h3 class="timeline-title">Field Survey Camp</h3>
+                                    <span class="timeline-date">4th Semester | 28 Days | 2024</span>
+                                </div>
+                                <p class="timeline-subtitle">Survey Fieldwork</p>
+                                <ul class="timeline-desc timeline-bullets">
+                                    <li>Conducted leveling, traverse, tacheometry, triangulation, chain, and compass surveys.</li>
+                                    <li>Established survey control points and collected topographic data.</li>
+                                    <li>Processed field observations to prepare a topographic map.</li>
+                                </ul>
+                            </div>
+
+                            <!-- Field Survey Camp 6th Semester -->
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-meta">
+                                    <h3 class="timeline-title">Field Survey Camp</h3>
+                                    <span class="timeline-date">6th Semester | 28 Days | 2025</span>
+                                </div>
+                                <p class="timeline-subtitle">Survey Fieldwork</p>
+                                <ul class="timeline-desc timeline-bullets">
+                                    <li>Conducted route surveys for road alignment and hydropower surveys for project planning.</li>
+                                    <li>Performed plane table surveys for field mapping.</li>
+                                    <li>Processed survey data and prepared engineering survey maps and reports.</li>
+                                </ul>
                             </div>
                         </div>
                     </section>
@@ -250,7 +415,7 @@
                                     <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"></path>
                                 </svg>
                             </div>
-                            <h2 class="section-title">Education History</h2>
+                            <h2 class="section-title">Education</h2>
                         </div>
                         
                         <div class="timeline">
@@ -259,11 +424,11 @@
                                 <div class="timeline-dot"></div>
                                 <div class="timeline-meta">
                                     <h3 class="timeline-title">Kathmandu University</h3>
-                                    <span class="timeline-date">2022 - Present</span>
+                                    <span class="timeline-date">December 2022 – November 2026</span>
                                 </div>
-                                <p class="timeline-subtitle">Bachelor of Engineering in Geomatics Engineering <em>(Ongoing)</em></p>
+                                <p class="timeline-subtitle">Bachelor of Engineering in Geomatics Engineering | Dhulikhel, Kavre</p>
                                 <p class="timeline-desc">
-                                    Specialized undergraduate studies focusing on Land Surveying, Cartography, Geographic Information Systems (GIS), Remote Sensing, GNSS, Geodesy, Photogrammetry, and spatial programming.
+                                    Relevant Coursework: Surveying, GIS, Remote Sensing, Photogrammetry, Cartography, Spatial Database, Geodesy, WebGIS, Computational Geomatics, Python Programming, Land Administration, Cadastre
                                 </p>
                             </div>
 
@@ -274,9 +439,9 @@
                                     <h3 class="timeline-title">Liverpool International College</h3>
                                     <span class="timeline-date">2020 - 2022</span>
                                 </div>
-                                <p class="timeline-subtitle">Higher Secondary Education (+2)</p>
+                                <p class="timeline-subtitle">Higher Secondary Education (+2) | Naya Baneshwar, Kathmandu</p>
                                 <p class="timeline-desc">
-                                    Completed higher secondary education with a focus on Mathematics, Physics, and Computer Science.
+                                    Focus: Mathematics, Physics, and Computer Science
                                 </p>
                             </div>
 
@@ -309,7 +474,7 @@
                         <div class="languages-flex">
                             <div class="lang-card">
                                 <p class="lang-name">Nepali</p>
-                                <p class="lang-level">Native Speaker</p>
+                                <p class="lang-level">Native</p>
                             </div>
                             <div class="lang-card">
                                 <p class="lang-name">English</p>
@@ -317,7 +482,7 @@
                             </div>
                             <div class="lang-card">
                                 <p class="lang-name">Hindi</p>
-                                <p class="lang-level">Fluent (Speaking & Understanding)</p>
+                                <p class="lang-level">Conversational</p>
                             </div>
                         </div>
                     </section>
@@ -366,7 +531,7 @@
     <footer>
         <div class="container">
             <p>&copy; 2026 Pratik Thapa Magar. All rights reserved.</p>
-            <p>Geomatics Engineering Student | Kathmandu University, Dhulikhel</p>
+            <p>Geomatics Engineering Graduate | Kathmandu University, Dhulikhel</p>
         </div>
     </footer>
 
