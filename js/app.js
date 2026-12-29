@@ -14,15 +14,13 @@ document.addEventListener('DOMContentLoaded', () => {
             t.classList.toggle('active', t.id === tabId);
         });
 
-        // Leaflet bugfix: If the map container was hidden, size calculations
-        // fail. We must trigger map.invalidateSize() when the map tab becomes visible.
+        // OpenLayers bugfix: If the map container was hidden, size calculations
+        // fail. We must trigger map.updateSize() when the map tab becomes visible.
         if (tabId === 'webgis-tab' && map) {
             setTimeout(() => {
-                map.invalidateSize();
+                map.updateSize();
                 // Fit bounds to ensure map is centered nicely
-                if (geojsonLayer) {
-                    map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
-                }
+                fitToProvinces();
             }, 100);
         }
     }
@@ -33,60 +31,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ----------------------------------------------------
-    // Leaflet.js WebGIS Dashboard Logic
+    // OpenLayers WebGIS Dashboard Logic
     // ----------------------------------------------------
 
-    // Initialize Map centered on Nepal
-    const map = L.map('map', {
-        center: [28.25, 84.4],
-        zoom: 7,
-        minZoom: 6,
-        maxZoom: 12,
-        maxBounds: [[25.0, 79.5], [31.5, 89.0]], // Boundary limit for Nepal
-        zoomControl: false // Custom placement of zoom control
-    });
-
-    // Add Zoom Control to Top-Left
-    L.control.zoom({ position: 'topleft' }).addTo(map);
-
-    // Define Basemaps
-    const esriAttribution = 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community';
-
-    const basemaps = {
-        light: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-            attribution: esriAttribution,
-            maxZoom: 20
-        }),
-        dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-            attribution: esriAttribution,
-            maxZoom: 20
-        }),
-        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
-        })
-    };
-
-    // Add Default Basemap (Light)
-    basemaps.light.addTo(map);
-
-    // Custom Basemap Toggler Buttons
-    const basemapButtons = document.querySelectorAll('.basemap-btn');
-    basemapButtons.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            // Remove active class
-            basemapButtons.forEach(b => b.classList.remove('active'));
-            // Add active class to clicked button
-            e.target.classList.add('active');
-            
-            const selectedStyle = e.target.getAttribute('data-style');
-            
-            // Remove other layers and add selected one
-            Object.keys(basemaps).forEach(key => {
-                map.removeLayer(basemaps[key]);
-            });
-            basemaps[selectedStyle].addTo(map);
-        });
-    });
+    // Initial map configuration for Nepal
+    const initialCenter = ol.proj.fromLonLat([84.4, 28.25]);
+    const nepalExtent = ol.proj.transformExtent(
+        [79.5, 25.0, 89.0, 31.5],
+        'EPSG:4326',
+        'EPSG:3857'
+    );
+    const fitPadding = [20, 20, 20, 20];
 
     // Theme selector reference
     const themeSelect = document.getElementById('theme-select');
@@ -94,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ----------------------------------------------------
     // Choropleth Styling and Classification Rules
     // ----------------------------------------------------
-    
+
     // Get colors matching classifications
     function getColor(value, theme) {
         if (theme === 'density') {
@@ -124,83 +79,223 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function hexToRgba(hex, alpha) {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    let hoveredFeature = null;
+    let pointerOverControl = false;
+    const styleCache = {};
+
     // Dynamic style function for GeoJSON polygons
     function styleFeature(feature) {
         const theme = themeSelect.value;
         let value;
         if (theme === 'density') {
-            value = feature.properties.density;
+            value = feature.get('density');
         } else if (theme === 'forest') {
-            value = feature.properties.forest_cover;
+            value = feature.get('forest_cover');
         } else {
-            value = feature.properties.tourism_index;
+            value = feature.get('tourism_index');
         }
 
-        return {
-            fillColor: getColor(value, theme),
-            weight: 1.5,
-            opacity: 1,
-            color: '#ffffff', // Border color
-            dashArray: '3',
-            fillOpacity: 0.8,
-            className: 'province-polygon'
-        };
+        const hovered = feature === hoveredFeature;
+        const color = getColor(value, theme);
+        const cacheKey = `${color}|${hovered ? 'hover' : 'default'}`;
+
+        if (!styleCache[cacheKey]) {
+            styleCache[cacheKey] = new ol.style.Style({
+                fill: new ol.style.Fill({
+                    color: hexToRgba(color, hovered ? 0.9 : 0.8)
+                }),
+                stroke: new ol.style.Stroke({
+                    color: hovered ? '#0f172a' : '#ffffff',
+                    width: hovered ? 3 : 1.5,
+                    lineDash: hovered ? undefined : [3, 3]
+                }),
+                zIndex: hovered ? 1 : 0
+            });
+        }
+
+        return styleCache[cacheKey];
     }
+
+    // ----------------------------------------------------
+    // Basemaps
+    // ----------------------------------------------------
+    const esriAttribution = 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community';
+    const esriSatelliteAttribution = 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community';
+
+    function createBasemapLayer(url, attribution) {
+        return new ol.layer.Tile({
+            source: new ol.source.XYZ({
+                url: url,
+                attributions: attribution,
+                maxZoom: 20
+            }),
+            visible: false
+        });
+    }
+
+    const basemaps = {
+        light: createBasemapLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            esriAttribution
+        ),
+        dark: createBasemapLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            esriAttribution
+        ),
+        satellite: createBasemapLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            esriSatelliteAttribution
+        )
+    };
+
+    // Add Default Basemap (Light)
+    basemaps.light.setVisible(true);
+
+    // Vector layer for provincial boundaries
+    const vectorSource = new ol.source.Vector();
+    const vectorLayer = new ol.layer.Vector({
+        source: vectorSource,
+        style: styleFeature
+    });
+
+    // Initialize Map centered on Nepal
+    const map = new ol.Map({
+        target: 'map',
+        layers: [
+            basemaps.light,
+            basemaps.dark,
+            basemaps.satellite,
+            vectorLayer
+        ],
+        view: new ol.View({
+            projection: 'EPSG:3857',
+            center: initialCenter,
+            zoom: 7,
+            minZoom: 6,
+            maxZoom: 12,
+            extent: nepalExtent, // Boundary limit for Nepal
+            constrainOnlyCenter: true,
+            enableRotation: false
+        }),
+        controls: ol.control.defaults.defaults({
+            rotate: false
+        })
+    });
+
+    // Custom Basemap Toggler Buttons
+    const basemapButtons = document.querySelectorAll('.basemap-btn');
+    basemapButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            // Remove active class
+            basemapButtons.forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            e.currentTarget.classList.add('active');
+
+            const selectedStyle = e.currentTarget.getAttribute('data-style');
+
+            // Hide all basemaps and show selected one
+            Object.keys(basemaps).forEach(key => {
+                basemaps[key].setVisible(key === selectedStyle);
+            });
+        });
+    });
 
     // ----------------------------------------------------
     // Mouse Event Listeners for Map Features
     // ----------------------------------------------------
-    
-    let geojsonLayer;
 
-    function highlightFeature(e) {
-        const layer = e.target;
+    function getFeatureProperties(feature) {
+        return {
+            name: feature.get('name'),
+            adm_code: feature.get('adm_code'),
+            population: feature.get('population'),
+            area: feature.get('area'),
+            density: feature.get('density'),
+            forest_cover: feature.get('forest_cover'),
+            tourism_index: feature.get('tourism_index')
+        };
+    }
 
-        layer.setStyle({
-            weight: 3,
-            color: '#0f172a', // Dark slate border on hover
-            dashArray: '',
-            fillOpacity: 0.9
+    function getFeatureAtPixel(pixel) {
+        return map.forEachFeatureAtPixel(pixel, feature => feature, {
+            layerFilter: layer => layer === vectorLayer,
+            hitTolerance: 2
         });
+    }
 
-        if (!L.Browser.ie && !L.Browser.opera && !L.Browser.edge) {
-            layer.bringToFront();
+    function setHoveredFeature(feature) {
+        if (feature === hoveredFeature) {
+            return;
         }
 
-        // Update Floating Info panel
-        infoPanel.update(layer.feature.properties);
+        const previousFeature = hoveredFeature;
+        hoveredFeature = feature;
+
+        if (previousFeature) {
+            previousFeature.changed();
+        }
+        if (feature) {
+            feature.changed();
+        }
+
+        map.getTargetElement().style.cursor = feature ? 'pointer' : '';
+        infoPanel.update(feature ? getFeatureProperties(feature) : undefined);
     }
 
-    function resetHighlight(e) {
-        geojsonLayer.resetStyle(e.target);
-        infoPanel.update(); // Clear details
+    function isPointerOverControl(evt) {
+        const target = evt.originalEvent && evt.originalEvent.target;
+        if (target instanceof Element) {
+            return Boolean(target.closest('.ol-control, .basemap-toggle-container'));
+        }
+        return pointerOverControl;
     }
 
-    function zoomToFeature(e) {
-        map.fitBounds(e.target.getBounds());
-    }
+    map.on('pointermove', (evt) => {
+        if (evt.dragging) {
+            setHoveredFeature(null);
+            return;
+        }
+        if (isPointerOverControl(evt)) {
+            setHoveredFeature(null);
+            return;
+        }
+        setHoveredFeature(getFeatureAtPixel(evt.pixel));
+    });
 
-    function onEachFeature(feature, layer) {
-        layer.on({
-            mouseover: highlightFeature,
-            mouseout: resetHighlight,
-            click: zoomToFeature
-        });
-    }
+    map.getViewport().addEventListener('mouseleave', () => {
+        pointerOverControl = false;
+        setHoveredFeature(null);
+    });
+
+    map.on('click', (evt) => {
+        const feature = getFeatureAtPixel(evt.pixel);
+        if (!feature) {
+            return;
+        }
+        const geometry = feature.getGeometry();
+        if (geometry) {
+            map.getView().fit(geometry.getExtent());
+        }
+    });
 
     // ----------------------------------------------------
     // Custom Control Panels (Floating Panels)
     // ----------------------------------------------------
-    
+
     // 1. Info Panel Control (Top-Right)
-    const infoPanel = L.control({ position: 'topright' });
-    infoPanel.onAdd = function (map) {
-        this._div = L.DomUtil.create('div', 'leaflet-control-info');
-        this.update();
-        return this._div;
-    };
+    const infoPanelElement = document.createElement('div');
+    infoPanelElement.className = 'ol-control map-info-panel';
+
+    const infoPanel = new ol.control.Control({ element: infoPanelElement });
     infoPanel.update = function (props) {
-        this._div.innerHTML = '<h4>Province Statistics</h4>' + (props ?
+        infoPanelElement.innerHTML = '<h4>Province Statistics</h4>' + (props ?
             `<table>
                 <tr>
                     <td>Province Name:</td>
@@ -232,20 +327,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 </tr>
             </table>` : '<div class="info-tip">Hover over a province to view spatial statistics</div>');
     };
-    infoPanel.addTo(map);
+    infoPanel.update();
+    map.addControl(infoPanel);
 
     // 2. Legend Control (Bottom-Right)
-    const legendPanel = L.control({ position: 'bottomright' });
-    legendPanel.onAdd = function (map) {
-        this._div = L.DomUtil.create('div', 'leaflet-control-legend');
-        this.update();
-        return this._div;
-    };
+    const legendPanelElement = document.createElement('div');
+    legendPanelElement.className = 'ol-control map-legend-panel';
+
+    const legendPanel = new ol.control.Control({ element: legendPanelElement });
     legendPanel.update = function () {
         const theme = themeSelect.value;
         let title = '';
         let grades = [];
-        
+
         if (theme === 'density') {
             title = 'Pop. Density (/km²)';
             grades = [0, 100, 150, 200, 300, 500];
@@ -258,14 +352,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let html = `<h4>${title}</h4>`;
-        
+
         for (let i = 0; i < grades.length; i++) {
             const from = grades[i];
             const to = grades[i + 1];
             // Get midpoint or base value for coloring
             const colorVal = from + 1;
             const color = getColor(colorVal, theme);
-            
+
             // Format labels
             let labelText = '';
             if (theme === 'density') {
@@ -275,40 +369,71 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 labelText = to ? `${from} &ndash; ${to}` : `${from}+`;
             }
-            
+
             html += `<div class="legend-item">
                 <span class="legend-color-box" style="background:${color}"></span>
                 <span>${labelText}</span>
             </div>`;
         }
-        
-        this._div.innerHTML = html;
+
+        legendPanelElement.innerHTML = html;
     };
-    legendPanel.addTo(map);
+    legendPanel.update();
+    map.addControl(legendPanel);
+
+    // Prevent map hover/highlight from firing through control overlays
+    map.getViewport().querySelectorAll('.ol-control').forEach(control => {
+        control.addEventListener('pointerenter', () => {
+            pointerOverControl = true;
+            setHoveredFeature(null);
+        });
+        control.addEventListener('pointerleave', () => {
+            pointerOverControl = false;
+        });
+    });
 
     // ----------------------------------------------------
     // Load GeoJSON and Wire Listeners
     // ----------------------------------------------------
-    
+
+    function fitToProvinces() {
+        if (vectorSource.getFeatures().length === 0) {
+            return;
+        }
+
+        const size = map.getSize();
+        if (!size || !size[0] || !size[1]) {
+            return;
+        }
+
+        const extent = vectorSource.getExtent();
+        if (!extent.every(Number.isFinite)) {
+            return;
+        }
+
+        map.getView().fit(extent, { padding: fitPadding });
+    }
+
     // Initialize the GeoJSON layer using the global variable `nepalProvincesData`
     // loaded from js/geojson-data.js
     if (typeof nepalProvincesData !== 'undefined') {
-        geojsonLayer = L.geoJSON(nepalProvincesData, {
-            style: styleFeature,
-            onEachFeature: onEachFeature
-        }).addTo(map);
-        
+        const geojsonFormat = new ol.format.GeoJSON();
+        const features = geojsonFormat.readFeatures(nepalProvincesData, {
+            dataProjection: 'EPSG:4326',
+            featureProjection: 'EPSG:3857'
+        });
+        vectorSource.addFeatures(features);
+
         // Auto-center map on the GeoJSON boundaries
-        map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
+        fitToProvinces();
     } else {
         console.error("GeoJSON data not found. Make sure 'js/geojson-data.js' is loaded correctly.");
     }
 
     // Trigger update when dropdown changes
     themeSelect.addEventListener('change', () => {
-        if (geojsonLayer) {
-            geojsonLayer.setStyle(styleFeature);
-        }
+        vectorLayer.setStyle(styleFeature);
+        vectorLayer.changed();
         legendPanel.update();
     });
 });

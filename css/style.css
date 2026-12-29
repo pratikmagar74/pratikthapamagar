@@ -589,7 +589,7 @@ header {
     border-radius: 12px;
     overflow: hidden;
     box-shadow: var(--shadow-md);
-    background-color: #aad3df; /* Leaflet background color */
+    background-color: #aad3df; /* Map background color */
 }
 
 #map {
@@ -598,8 +598,64 @@ header {
     z-index: 1;
 }
 
-/* Custom Floating Panels in Leaflet */
-.leaflet-control-info {
+/* OpenLayers Zoom Control Styling */
+.ol-zoom {
+    top: 10px;
+    left: 10px;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ol-zoom button {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    color: var(--dark-slate);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.ol-zoom .ol-zoom-in,
+.ol-zoom .ol-zoom-out {
+    border-radius: 6px;
+}
+
+.ol-zoom button:hover,
+.ol-zoom button:focus {
+    background-color: #ffffff;
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+    outline: none;
+}
+
+/* OpenLayers Attribution Styling */
+.ol-attribution {
+    font-family: 'Inter', sans-serif;
+}
+
+.ol-attribution ul {
+    font-size: 11px;
+    text-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+/* Custom Floating Info Panel */
+.map-info-panel {
+    top: 10px;
+    right: 10px;
     padding: 1.25rem;
     font-family: 'Inter', sans-serif;
     background: rgba(255, 255, 255, 0.95);
@@ -612,7 +668,7 @@ header {
     transition: var(--transition);
 }
 
-.leaflet-control-info h4 {
+.map-info-panel h4 {
     margin: 0 0 0.5rem 0;
     color: var(--dark-slate);
     font-size: 1rem;
@@ -621,29 +677,29 @@ header {
     padding-bottom: 0.5rem;
 }
 
-.leaflet-control-info table {
+.map-info-panel table {
     width: 100%;
     font-size: 0.8rem;
     border-collapse: collapse;
 }
 
-.leaflet-control-info table td {
-    padding: 0.35rem 0;
+.map-info-panel table td {
+    padding: 0.28rem 0;
 }
 
-.leaflet-control-info table td:first-child {
+.map-info-panel table td:first-child {
     font-weight: 600;
     color: var(--text-secondary);
     width: 50%;
 }
 
-.leaflet-control-info table td:last-child {
+.map-info-panel table td:last-child {
     text-align: right;
     font-weight: 700;
     color: var(--dark-slate);
 }
 
-.leaflet-control-info .info-tip {
+.map-info-panel .info-tip {
     font-size: 0.75rem;
     color: var(--accent-color);
     font-style: italic;
@@ -651,8 +707,10 @@ header {
     text-align: center;
 }
 
-/* Leaflet Legend styling */
-.leaflet-control-legend {
+/* Legend styling */
+.map-legend-panel {
+    bottom: 2.5em;
+    right: 10px;
     padding: 1rem;
     font-family: 'Inter', sans-serif;
     background: rgba(255, 255, 255, 0.95);
@@ -665,7 +723,7 @@ header {
     min-width: 180px;
 }
 
-.leaflet-control-legend h4 {
+.map-legend-panel h4 {
     margin: 0 0 0.75rem 0;
     font-size: 0.85rem;
     font-weight: 700;
@@ -775,6 +833,30 @@ footer a:hover {
     .map-wrapper {
         height: 500px;
     }
+
+    .map-info-panel {
+        padding: 0.7rem 0.8rem;
+    }
+
+    .map-info-panel h4 {
+        margin-bottom: 0.35rem;
+        padding-bottom: 0.35rem;
+        font-size: 0.85rem;
+    }
+
+    .map-info-panel table {
+        font-size: 0.7rem;
+        line-height: 1.25;
+    }
+
+    .map-info-panel table td {
+        padding: 0.18rem 0;
+    }
+
+    .map-info-panel .info-tip {
+        margin-top: 0.35rem;
+        font-size: 0.7rem;
+    }
 }
 
 @media (max-width: 640px) {
@@ -818,5 +900,58 @@ footer a:hover {
     
     .theme-select {
         width: 100%;
+    }
+
+    .map-info-panel {
+        top: 8px;
+        right: 8px;
+        width: min(218px, calc(100% - 56px));
+        padding: 0.6rem 0.7rem;
+    }
+
+    .map-info-panel h4 {
+        font-size: 0.82rem;
+    }
+
+    .map-legend-panel {
+        right: 8px;
+        bottom: 3.75em;
+        min-width: 136px;
+        padding: 0.7rem;
+    }
+
+    .map-legend-panel h4 {
+        font-size: 0.75rem;
+    }
+
+    .legend-item {
+        gap: 0.5rem;
+        font-size: 0.7rem;
+    }
+
+    .legend-color-box {
+        width: 18px;
+        height: 12px;
+    }
+
+    .ol-zoom {
+        top: 8px;
+        left: 8px;
+    }
+
+    .ol-zoom button {
+        width: 30px;
+        height: 30px;
+        font-size: 1.05rem;
+    }
+
+    .basemap-toggle-container {
+        bottom: 10px;
+        left: 10px;
+        padding: 0.35rem;
+    }
+
+    .basemap-btn {
+        padding: 0.35rem 0.55rem;
     }
 }
