@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial map configuration for Nepal
     const initialCenter = ol.proj.fromLonLat([84.4, 28.25]);
     const nepalExtent = ol.proj.transformExtent(
-        [79.5, 25.0, 89.0, 31.5],
+        [78.5, 24.0, 90.0, 32.5],
         'EPSG:4326',
         'EPSG:3857'
     );
@@ -87,8 +87,65 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let hoveredFeature = null;
+    let selectedFeature = null;
     let pointerOverControl = false;
     const styleCache = {};
+
+    function getFeatureKind(feature) {
+        return feature ? feature.get('featureKind') : undefined;
+    }
+
+    function isFeatureSelected(feature) {
+        if (!selectedFeature || !feature) {
+            return false;
+        }
+        if (feature === selectedFeature) {
+            return true;
+        }
+        return getFeatureKind(feature) === 'district' &&
+            getFeatureKind(selectedFeature) === 'district';
+    }
+
+    function getInteractionState(feature) {
+        if (isFeatureSelected(feature)) {
+            return 'selected';
+        }
+        return feature === hoveredFeature ? 'hover' : 'default';
+    }
+
+    const outlineStyles = {
+        default: { color: '#ffffff', width: 1.5, lineDash: [3, 3] },
+        highlight: { color: '#0f172a', width: 3 }
+    };
+
+    function getInteractionZIndex(state) {
+        return state === 'selected' ? 2 : state === 'hover' ? 1 : 0;
+    }
+
+    function createOutlineStroke(state) {
+        const outline = state === 'default' ? outlineStyles.default : outlineStyles.highlight;
+        return new ol.style.Stroke({
+            color: outline.color,
+            width: outline.width,
+            lineDash: outline.lineDash
+        });
+    }
+
+    function getProvinceStyle(color, state) {
+        const cacheKey = `province|${color}|${state}`;
+        if (!styleCache[cacheKey]) {
+            const isHover = state === 'hover';
+            const isSelected = state === 'selected';
+            styleCache[cacheKey] = new ol.style.Style({
+                fill: new ol.style.Fill({
+                    color: hexToRgba(color, isSelected ? 0.95 : isHover ? 0.9 : 0.8)
+                }),
+                stroke: createOutlineStroke(state),
+                zIndex: getInteractionZIndex(state)
+            });
+        }
+        return styleCache[cacheKey];
+    }
 
     // Dynamic style function for GeoJSON polygons
     function styleFeature(feature) {
@@ -102,26 +159,42 @@ document.addEventListener('DOMContentLoaded', () => {
             value = feature.get('tourism_index');
         }
 
-        const hovered = feature === hoveredFeature;
         const color = getColor(value, theme);
-        const cacheKey = `${color}|${hovered ? 'hover' : 'default'}`;
+        return getProvinceStyle(color, getInteractionState(feature));
+    }
 
+    const boundaryStyleDefinitions = {
+        district: {
+            default: { fill: 'rgba(0, 0, 0, 0)' },
+            hover: { fill: 'rgba(15, 23, 42, 0.12)' },
+            selected: { fill: 'rgba(6, 182, 212, 0.45)' }
+        },
+        municipality: {
+            default: { fill: 'rgba(249, 115, 22, 0.2)' },
+            hover: { fill: 'rgba(249, 115, 22, 0.38)' },
+            selected: { fill: 'rgba(219, 39, 119, 0.45)' }
+        }
+    };
+
+    function getBoundaryStyle(kind, state) {
+        const cacheKey = `boundary|${kind}|${state}`;
         if (!styleCache[cacheKey]) {
+            const definition = boundaryStyleDefinitions[kind][state];
             styleCache[cacheKey] = new ol.style.Style({
-                fill: new ol.style.Fill({
-                    color: hexToRgba(color, hovered ? 0.9 : 0.8)
-                }),
-                stroke: new ol.style.Stroke({
-                    color: hovered ? '#0f172a' : '#ffffff',
-                    width: hovered ? 3 : 1.5,
-                    lineDash: hovered ? undefined : [3, 3]
-                }),
-                zIndex: hovered ? 1 : 0
+                fill: new ol.style.Fill({ color: definition.fill }),
+                stroke: createOutlineStroke(state),
+                zIndex: getInteractionZIndex(state)
             });
         }
-
         return styleCache[cacheKey];
     }
+
+    function createBoundaryStyleFunction(kind) {
+        return feature => getBoundaryStyle(kind, getInteractionState(feature));
+    }
+
+    const styleDistrictFeature = createBoundaryStyleFunction('district');
+    const styleMunicipalityFeature = createBoundaryStyleFunction('municipality');
 
     // ----------------------------------------------------
     // Basemaps
@@ -165,6 +238,33 @@ document.addEventListener('DOMContentLoaded', () => {
         style: styleFeature
     });
 
+    const boundaryGeoJsonFormat = new ol.format.GeoJSON({
+        dataProjection: 'EPSG:4326',
+        featureProjection: 'EPSG:3857'
+    });
+
+    const districtBoundarySource = new ol.source.Vector({
+        url: 'data/shankhuwasabha_district.geojson',
+        format: boundaryGeoJsonFormat
+    });
+
+    const municipalityBoundarySource = new ol.source.Vector({
+        url: 'data/khandbari_municipality.geojson',
+        format: boundaryGeoJsonFormat
+    });
+
+    const districtBoundaryLayer = new ol.layer.Vector({
+        source: districtBoundarySource,
+        style: styleDistrictFeature,
+        zIndex: 10
+    });
+
+    const municipalityBoundaryLayer = new ol.layer.Vector({
+        source: municipalityBoundarySource,
+        style: styleMunicipalityFeature,
+        zIndex: 20
+    });
+
     // Initialize Map centered on Nepal
     const map = new ol.Map({
         target: 'map',
@@ -172,7 +272,9 @@ document.addEventListener('DOMContentLoaded', () => {
             basemaps.light,
             basemaps.dark,
             basemaps.satellite,
-            vectorLayer
+            vectorLayer,
+            districtBoundaryLayer,
+            municipalityBoundaryLayer
         ],
         view: new ol.View({
             projection: 'EPSG:3857',
@@ -188,6 +290,25 @@ document.addEventListener('DOMContentLoaded', () => {
             rotate: false
         })
     });
+
+    const doubleClickZoomInteraction = map.getInteractions().getArray().find(
+        interaction => interaction instanceof ol.interaction.DoubleClickZoom
+    );
+    let doubleClickZoomTimer = null;
+
+    function suppressDoubleClickZoom() {
+        if (!doubleClickZoomInteraction) {
+            return;
+        }
+        doubleClickZoomInteraction.setActive(false);
+        if (doubleClickZoomTimer) {
+            clearTimeout(doubleClickZoomTimer);
+        }
+        doubleClickZoomTimer = setTimeout(() => {
+            doubleClickZoomInteraction.setActive(true);
+            doubleClickZoomTimer = null;
+        }, 600);
+    }
 
     // Custom Basemap Toggler Buttons
     const basemapButtons = document.querySelectorAll('.basemap-btn');
@@ -208,11 +329,240 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ----------------------------------------------------
-    // Mouse Event Listeners for Map Features
+    // Smooth Map Animation and Feature Selection
     // ----------------------------------------------------
 
+    const ANIMATION_DURATION = 1000;
+    const HIT_TOLERANCE = 4;
+    const hitDetectionLayers = [
+        municipalityBoundaryLayer,
+        districtBoundaryLayer,
+        vectorLayer
+    ];
+
+    function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function getOverlayPanelElements() {
+        return [
+            infoPanelElement,
+            legendPanelElement,
+            boundaryControlElement,
+            document.querySelector('.ol-zoom'),
+            document.querySelector('.basemap-toggle-container')
+        ].filter(Boolean);
+    }
+
+    function getResponsivePadding(extent) {
+        const size = map.getSize();
+        const mapElement = map.getTargetElement();
+        if (!size || !size[0] || !size[1] || !mapElement) {
+            return fitPadding.slice();
+        }
+
+        const mapRect = mapElement.getBoundingClientRect();
+        if (!mapRect.width || !mapRect.height) {
+            return fitPadding.slice();
+        }
+
+        const width = size[0];
+        const height = size[1];
+        const isMobile = width <= 640;
+        const margin = isMobile ? 8 : 16;
+        const gap = isMobile ? 6 : 10;
+
+        const obstacles = getOverlayPanelElements().map(element => {
+            const rect = element.getBoundingClientRect();
+            if (!rect.width || !rect.height) {
+                return null;
+            }
+            return {
+                left: rect.left - mapRect.left - gap,
+                top: rect.top - mapRect.top - gap,
+                right: rect.right - mapRect.left + gap,
+                bottom: rect.bottom - mapRect.top + gap
+            };
+        }).filter(Boolean);
+
+        const minX = margin;
+        const maxX = Math.max(width - margin, minX + 1);
+        const minY = margin;
+        const maxY = Math.max(height - margin, minY + 1);
+        const xs = [minX, maxX];
+        const ys = [minY, maxY];
+
+        const addEdge = (values, value, low, high) => {
+            if (value > low && value < high) {
+                values.push(value);
+            }
+        };
+        obstacles.forEach(rect => {
+            addEdge(xs, rect.left, minX, maxX);
+            addEdge(xs, rect.right, minX, maxX);
+            addEdge(ys, rect.top, minY, maxY);
+            addEdge(ys, rect.bottom, minY, maxY);
+        });
+
+        const sortedX = Array.from(new Set(xs)).sort((a, b) => a - b);
+        const sortedY = Array.from(new Set(ys)).sort((a, b) => a - b);
+        const view = map.getView();
+        const maxZoomResolution = view.getResolutionForZoom(view.getMaxZoom());
+        const minZoomResolution = view.getResolutionForZoom(view.getMinZoom());
+        const hasExtent = Boolean(extent && extent.every(Number.isFinite));
+        const intersects = (a, b) => (
+            a.left < b.right && a.right > b.left &&
+            a.top < b.bottom && a.bottom > b.top
+        );
+
+        let best = null;
+        for (let xi = 0; xi < sortedX.length - 1; xi++) {
+            for (let xj = xi + 1; xj < sortedX.length; xj++) {
+                const x0 = sortedX[xi];
+                const x1 = sortedX[xj];
+                if (x1 - x0 < 24) {
+                    continue;
+                }
+                for (let yi = 0; yi < sortedY.length - 1; yi++) {
+                    for (let yj = yi + 1; yj < sortedY.length; yj++) {
+                        const y0 = sortedY[yi];
+                        const y1 = sortedY[yj];
+                        if (y1 - y0 < 24) {
+                            continue;
+                        }
+                        const freeRect = { left: x0, top: y0, right: x1, bottom: y1 };
+                        if (obstacles.some(obstacle => intersects(freeRect, obstacle))) {
+                            continue;
+                        }
+
+                        let rawResolution = 0;
+                        let targetResolution = 0;
+                        if (hasExtent) {
+                            rawResolution = view.getResolutionForExtent(
+                                extent,
+                                [x1 - x0, y1 - y0]
+                            );
+                            targetResolution = Math.min(
+                                Math.max(rawResolution, maxZoomResolution),
+                                minZoomResolution
+                            );
+                        }
+                        const candidate = {
+                            padding: [y0, width - x1, height - y1, x0],
+                            fits: !hasExtent || rawResolution <= minZoomResolution + 1e-9,
+                            rawResolution: rawResolution,
+                            targetResolution: targetResolution,
+                            area: (x1 - x0) * (y1 - y0)
+                        };
+
+                        if (!best) {
+                            best = candidate;
+                            continue;
+                        }
+                        if (!hasExtent) {
+                            if (candidate.area > best.area) {
+                                best = candidate;
+                            }
+                            continue;
+                        }
+                        if (candidate.fits !== best.fits) {
+                            if (candidate.fits) {
+                                best = candidate;
+                            }
+                            continue;
+                        }
+                        if (candidate.fits) {
+                            if (candidate.targetResolution < best.targetResolution - 1e-9 ||
+                                (Math.abs(candidate.targetResolution - best.targetResolution) < 1e-9 &&
+                                    candidate.area > best.area)) {
+                                best = candidate;
+                            }
+                        } else if (candidate.rawResolution < best.rawResolution - 1e-9 ||
+                            (Math.abs(candidate.rawResolution - best.rawResolution) < 1e-9 &&
+                                candidate.area > best.area)) {
+                            best = candidate;
+                        }
+                    }
+                }
+            }
+        }
+
+        return best ? best.padding : fitPadding.slice();
+    }
+
+    function animateToExtent(extent, options = {}) {
+        if (!extent || !extent.every(Number.isFinite)) {
+            return;
+        }
+
+        const view = map.getView();
+        const size = map.getSize();
+        if (!size || !size[0] || !size[1]) {
+            return;
+        }
+
+        const padding = getResponsivePadding(extent);
+        const availableWidth = Math.max(size[0] - padding[1] - padding[3], 1);
+        const availableHeight = Math.max(size[1] - padding[0] - padding[2], 1);
+        let resolution = view.getResolutionForExtent(extent, [availableWidth, availableHeight]);
+
+        const minimumZoom = view.getMinZoom();
+        const requestedMaxZoom = options.maxZoom !== undefined
+            ? options.maxZoom
+            : view.getMaxZoom();
+        const maximumZoom = Math.min(requestedMaxZoom, view.getMaxZoom());
+        resolution = Math.max(resolution, view.getResolutionForZoom(maximumZoom));
+        resolution = Math.min(resolution, view.getResolutionForZoom(minimumZoom));
+
+        const targetZoom = view.getZoomForResolution(resolution);
+        const center = ol.extent.getCenter(extent);
+        center[0] += ((padding[1] - padding[3]) / 2) * resolution;
+        center[1] += ((padding[0] - padding[2]) / 2) * resolution;
+
+        view.cancelAnimations();
+        view.animate({
+            center: view.getConstrainedCenter(center, resolution),
+            zoom: targetZoom,
+            duration: options.duration !== undefined ? options.duration : ANIMATION_DURATION,
+            easing: easeInOutCubic
+        });
+    }
+
     function getFeatureProperties(feature) {
+        if (!feature) {
+            return undefined;
+        }
+
+        const kind = getFeatureKind(feature);
+        if (kind === 'district') {
+            const features = districtBoundarySource.getFeatures();
+            const totalArea = features.reduce(
+                (sum, item) => sum + (Number(item.get('area_sqkm')) || 0),
+                0
+            );
+            return {
+                kind: 'district',
+                name: 'Sankhuwasabha District',
+                featureType: 'District',
+                district: 'Sankhuwasabha',
+                province: feature.get('adm1_name') || 'Koshi',
+                area: totalArea || Number(feature.get('area_sqkm')) || 0
+            };
+        }
+
+        if (kind === 'municipality') {
+            return {
+                kind: 'municipality',
+                name: 'Khandbari Municipality',
+                featureType: 'Municipality',
+                district: 'Sankhuwasabha',
+                province: feature.get('adm1_name') || 'Koshi',
+                area: Number(feature.get('area_sqkm')) || 0
+            };
+        }
+
         return {
+            kind: 'province',
             name: feature.get('name'),
             adm_code: feature.get('adm_code'),
             population: feature.get('population'),
@@ -224,10 +574,61 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function getFeatureAtPixel(pixel) {
-        return map.forEachFeatureAtPixel(pixel, feature => feature, {
-            layerFilter: layer => layer === vectorLayer,
-            hitTolerance: 2
-        });
+        for (let i = 0; i < hitDetectionLayers.length; i++) {
+            const layer = hitDetectionLayers[i];
+            if (!layer.getVisible()) {
+                continue;
+            }
+            const source = layer.getSource();
+            if (!source || source.getFeatures().length === 0) {
+                continue;
+            }
+            const feature = map.forEachFeatureAtPixel(pixel, hitFeature => hitFeature, {
+                layerFilter: candidate => candidate === layer,
+                hitTolerance: HIT_TOLERANCE
+            });
+            if (feature) {
+                return feature;
+            }
+        }
+        return null;
+    }
+
+    function getFeatureFocusExtent(feature) {
+        if (!feature) {
+            return null;
+        }
+        if (getFeatureKind(feature) === 'district') {
+            const districtExtent = districtBoundarySource.getExtent();
+            if (districtExtent.every(Number.isFinite)) {
+                return districtExtent;
+            }
+        }
+        const geometry = feature.getGeometry();
+        return geometry ? geometry.getExtent() : null;
+    }
+
+    function refreshFeatureVisual(feature) {
+        if (!feature) {
+            return;
+        }
+        if (getFeatureKind(feature) === 'district') {
+            districtBoundarySource.getFeatures().forEach(item => item.changed());
+        } else {
+            feature.changed();
+        }
+    }
+
+    function setSelectedFeature(feature) {
+        const previousFeature = selectedFeature;
+        selectedFeature = feature;
+
+        if (previousFeature) {
+            refreshFeatureVisual(previousFeature);
+        }
+        if (feature) {
+            refreshFeatureVisual(feature);
+        }
     }
 
     function setHoveredFeature(feature) {
@@ -246,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         map.getTargetElement().style.cursor = feature ? 'pointer' : '';
-        infoPanel.update(feature ? getFeatureProperties(feature) : undefined);
+        infoPanel.update(getFeatureProperties(feature || selectedFeature));
     }
 
     function isPointerOverControl(evt) {
@@ -275,14 +676,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     map.on('click', (evt) => {
-        const feature = getFeatureAtPixel(evt.pixel);
-        if (!feature) {
+        if (isPointerOverControl(evt)) {
             return;
         }
-        const geometry = feature.getGeometry();
-        if (geometry) {
-            map.getView().fit(geometry.getExtent());
+        const feature = getFeatureAtPixel(evt.pixel);
+        if (!feature) {
+            setSelectedFeature(null);
+            infoPanel.update(undefined);
+            return;
         }
+        suppressDoubleClickZoom();
+        setSelectedFeature(feature);
+        infoPanel.update(getFeatureProperties(feature));
+        animateToExtent(getFeatureFocusExtent(feature));
     });
 
     // ----------------------------------------------------
@@ -295,7 +701,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const infoPanel = new ol.control.Control({ element: infoPanelElement });
     infoPanel.update = function (props) {
-        infoPanelElement.innerHTML = '<h4>Province Statistics</h4>' + (props ?
+        if (!props) {
+            infoPanelElement.innerHTML = '<h4>Province Statistics</h4>' +
+                '<div class="info-tip">Hover over a province to view spatial statistics</div>';
+            return;
+        }
+
+        if (props.kind && props.kind !== 'province') {
+            const areaText = props.area.toLocaleString(undefined, {
+                maximumFractionDigits: 2
+            });
+            infoPanelElement.innerHTML = `<h4>Boundary Statistics</h4>
+                <table>
+                    <tr>
+                        <td>Name:</td>
+                        <td>${props.name}</td>
+                    </tr>
+                    <tr>
+                        <td>Type:</td>
+                        <td>${props.featureType}</td>
+                    </tr>
+                    <tr>
+                        <td>District:</td>
+                        <td>${props.district}</td>
+                    </tr>
+                    <tr>
+                        <td>Province:</td>
+                        <td>${props.province}</td>
+                    </tr>
+                    <tr>
+                        <td>Area:</td>
+                        <td>${areaText} km²</td>
+                    </tr>
+                </table>`;
+            return;
+        }
+
+        infoPanelElement.innerHTML = '<h4>Province Statistics</h4>' +
             `<table>
                 <tr>
                     <td>Province Name:</td>
@@ -325,7 +767,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td>Tourism Index:</td>
                     <td>${props.tourism_index} / 100</td>
                 </tr>
-            </table>` : '<div class="info-tip">Hover over a province to view spatial statistics</div>');
+            </table>`;
     };
     infoPanel.update();
     map.addControl(infoPanel);
@@ -381,6 +823,84 @@ document.addEventListener('DOMContentLoaded', () => {
     legendPanel.update();
     map.addControl(legendPanel);
 
+    const boundaryControlElement = document.createElement('div');
+    boundaryControlElement.className = 'ol-control boundary-control-panel';
+    boundaryControlElement.innerHTML = `
+        <h4>Boundaries</h4>
+        <label class="boundary-toggle">
+            <input type="checkbox" id="toggle-district-boundary" checked>
+            <span class="boundary-swatch district"></span>
+            <span>Sankhuwasabha District</span>
+        </label>
+        <label class="boundary-toggle">
+            <input type="checkbox" id="toggle-municipality-boundary" checked>
+            <span class="boundary-swatch municipality"></span>
+            <span>Khandbari Municipality</span>
+        </label>
+        <button type="button" class="boundary-zoom-btn" id="zoom-khandbari">Zoom to Khandbari</button>
+    `;
+
+    const boundaryControl = new ol.control.Control({ element: boundaryControlElement });
+    map.addControl(boundaryControl);
+
+    const districtBoundaryToggle = boundaryControlElement.querySelector('#toggle-district-boundary');
+    const municipalityBoundaryToggle = boundaryControlElement.querySelector('#toggle-municipality-boundary');
+    const zoomKhandbariButton = boundaryControlElement.querySelector('#zoom-khandbari');
+
+    districtBoundaryToggle.addEventListener('change', (e) => {
+        districtBoundaryLayer.setVisible(e.target.checked);
+    });
+
+    municipalityBoundaryToggle.addEventListener('change', (e) => {
+        municipalityBoundaryLayer.setVisible(e.target.checked);
+    });
+
+    let zoomToMunicipalityPending = false;
+
+    function tagSourceFeatures(source, kind) {
+        source.getFeatures().forEach(feature => {
+            feature.set('featureKind', kind, true);
+        });
+    }
+
+    function zoomToMunicipality() {
+        if (municipalityBoundarySource.getFeatures().length === 0) {
+            return;
+        }
+
+        const extent = municipalityBoundarySource.getExtent();
+        if (!extent.every(Number.isFinite)) {
+            return;
+        }
+
+        animateToExtent(extent, { maxZoom: 12 });
+    }
+
+    zoomKhandbariButton.addEventListener('click', () => {
+        if (municipalityBoundarySource.getFeatures().length > 0) {
+            zoomToMunicipality();
+        } else {
+            zoomToMunicipalityPending = true;
+        }
+    });
+
+    districtBoundarySource.on('featuresloadend', () => {
+        tagSourceFeatures(districtBoundarySource, 'district');
+        districtBoundaryLayer.changed();
+    });
+
+    municipalityBoundarySource.on('featuresloadend', () => {
+        tagSourceFeatures(municipalityBoundarySource, 'municipality');
+        municipalityBoundaryLayer.changed();
+        if (zoomToMunicipalityPending) {
+            zoomToMunicipalityPending = false;
+            zoomToMunicipality();
+        }
+    });
+
+    tagSourceFeatures(districtBoundarySource, 'district');
+    tagSourceFeatures(municipalityBoundarySource, 'municipality');
+
     // Prevent map hover/highlight from firing through control overlays
     map.getViewport().querySelectorAll('.ol-control').forEach(control => {
         control.addEventListener('pointerenter', () => {
@@ -411,7 +931,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        map.getView().fit(extent, { padding: fitPadding });
+        map.getView().fit(extent, { padding: getResponsivePadding(extent) });
     }
 
     // Initialize the GeoJSON layer using the global variable `nepalProvincesData`
@@ -422,6 +942,7 @@ document.addEventListener('DOMContentLoaded', () => {
             dataProjection: 'EPSG:4326',
             featureProjection: 'EPSG:3857'
         });
+        features.forEach(feature => feature.set('featureKind', 'province', true));
         vectorSource.addFeatures(features);
 
         // Auto-center map on the GeoJSON boundaries
