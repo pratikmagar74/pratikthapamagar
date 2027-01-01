@@ -5,14 +5,45 @@ document.addEventListener('DOMContentLoaded', () => {
     const navItems = document.querySelectorAll('.nav-item');
     const tabContents = document.querySelectorAll('.tab-content');
 
+    if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+    }
+
+    function getSiteBasePath() {
+        let base = (window.location.pathname || '/').replace(/\/index\.html?$/i, '/');
+        if (!base.endsWith('/')) {
+            base += '/';
+        }
+        return base;
+    }
+
+    function syncTabUrl(tabId) {
+        if (!window.history || !window.history.pushState) {
+            return;
+        }
+        const basePath = getSiteBasePath();
+        const targetUrl = tabId === 'webgis-tab' ? basePath + '#webgis' : basePath;
+        const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+        if (currentUrl !== targetUrl) {
+            window.history.pushState({ tab: tabId }, '', targetUrl);
+        }
+    }
+
+    function scrollToTop() {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+
     function switchTab(tabId) {
         navItems.forEach(i => {
-            const navBtn = i.querySelector('button');
+            const navBtn = i.querySelector('a');
             i.classList.toggle('active', navBtn.getAttribute('data-tab') === tabId);
         });
         tabContents.forEach(t => {
             t.classList.toggle('active', t.id === tabId);
         });
+
+        // Show the CV section links only while the CV tab is active
+        setSectionsVisible(tabId === 'cv-tab');
 
         // OpenLayers bugfix: If the map container was hidden, size calculations
         // fail. We must trigger map.updateSize() when the map tab becomes visible.
@@ -26,9 +57,278 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     navItems.forEach(item => {
-        const btn = item.querySelector('button');
-        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        const btn = item.querySelector('a');
+        btn.addEventListener('click', (event) => {
+            event.preventDefault();
+            const tabId = btn.getAttribute('data-tab');
+            syncTabUrl(tabId);
+            applyHashRoute(true);
+        });
     });
+
+    // ----------------------------------------------------
+    // In-header CV Section Links (smooth scroll, scrollspy)
+    // ----------------------------------------------------
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const pageHeader = document.querySelector('header');
+    const sectionMenu = document.getElementById('section-menu');
+    const sectionLinks = sectionMenu
+        ? Array.from(sectionMenu.querySelectorAll('.section-link'))
+        : [];
+    const sectionTargets = sectionLinks
+        .map((link) => {
+            const href = link.getAttribute('href') || '';
+            const section = href.startsWith('#') ? document.getElementById(href.slice(1)) : null;
+            return section ? { link, section } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => {
+            const relation = a.section.compareDocumentPosition(b.section);
+            if (relation & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+            if (relation & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+            return 0;
+        });
+    const lastSectionLink = sectionTargets.length
+        ? sectionTargets[sectionTargets.length - 1].link
+        : null;
+    const scrollProbeBuffer = 32;
+    const scrollKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+    let activeSectionLink = sectionLinks.find((link) => link.classList.contains('active')) || null;
+    let spyLocked = false;
+    let scrollTicking = false;
+
+    function updateHeaderMetrics() {
+        if (!pageHeader) {
+            return;
+        }
+        document.documentElement.style.setProperty(
+            '--header-height',
+            `${pageHeader.offsetHeight}px`
+        );
+    }
+
+    function keepActiveLinkVisible(link) {
+        if (!sectionMenu || sectionMenu.hidden ||
+            sectionMenu.scrollWidth <= sectionMenu.clientWidth + 1) {
+            return;
+        }
+        const menuRect = sectionMenu.getBoundingClientRect();
+        const linkRect = link.getBoundingClientRect();
+        const padding = 24;
+        let delta = 0;
+        if (linkRect.left < menuRect.left + padding) {
+            delta = linkRect.left - (menuRect.left + padding);
+        } else if (linkRect.right > menuRect.right - padding) {
+            delta = linkRect.right - (menuRect.right - padding);
+        }
+        if (delta !== 0) {
+            sectionMenu.scrollTo({
+                left: sectionMenu.scrollLeft + delta,
+                behavior: 'auto'
+            });
+        }
+    }
+
+    function getSectionDocumentTop(section) {
+        let top = 0;
+        let node = section;
+        while (node) {
+            top += node.offsetTop;
+            node = node.offsetParent;
+        }
+        return top;
+    }
+
+    function scrollToSection(section) {
+        const headerHeight = pageHeader ? pageHeader.getBoundingClientRect().height : 0;
+        window.scrollTo({
+            top: Math.max(0, getSectionDocumentTop(section) - headerHeight - 24),
+            behavior: reducedMotionQuery.matches ? 'auto' : 'smooth'
+        });
+    }
+
+    function setActiveSectionLink(link, ensureVisible) {
+        if (!link) {
+            return;
+        }
+        if (link !== activeSectionLink) {
+            if (activeSectionLink) {
+                activeSectionLink.classList.remove('active');
+                activeSectionLink.removeAttribute('aria-current');
+            }
+            activeSectionLink = link;
+            activeSectionLink.classList.add('active');
+            activeSectionLink.setAttribute('aria-current', 'true');
+        }
+        if (ensureVisible) {
+            keepActiveLinkVisible(activeSectionLink);
+        }
+    }
+
+    function updateActiveSectionLink() {
+        if (!sectionMenu || sectionMenu.hidden || !sectionTargets.length) {
+            return;
+        }
+        const cvTab = document.getElementById('cv-tab');
+        if (!cvTab || !cvTab.classList.contains('active')) {
+            return;
+        }
+
+        const doc = document.documentElement;
+        const scrollY = window.scrollY || window.pageYOffset || 0;
+        const viewportHeight = window.innerHeight || doc.clientHeight;
+        const scrolledToBottom = doc.scrollHeight > viewportHeight + 2 &&
+            scrollY + viewportHeight >= doc.scrollHeight - 2;
+
+        if (scrolledToBottom) {
+            setActiveSectionLink(lastSectionLink);
+            return;
+        }
+
+        const probe = scrollY + (pageHeader ? pageHeader.offsetHeight : 0) + scrollProbeBuffer;
+
+        let passedLink = null;
+
+        sectionTargets.forEach(({ link, section }) => {
+            if (getSectionDocumentTop(section) <= probe) {
+                passedLink = link;
+            }
+        });
+
+        setActiveSectionLink(passedLink || sectionLinks[0]);
+    }
+
+    function setSectionsVisible(visible) {
+        if (!sectionMenu) {
+            return;
+        }
+        sectionMenu.hidden = !visible;
+        updateHeaderMetrics();
+        if (visible) {
+            spyLocked = false;
+            updateActiveSectionLink();
+            if (activeSectionLink) {
+                keepActiveLinkVisible(activeSectionLink);
+            }
+        }
+    }
+
+    function releaseSpyLock() {
+        if (!spyLocked) {
+            return;
+        }
+        spyLocked = false;
+        updateActiveSectionLink();
+    }
+
+    sectionLinks.forEach((link) => {
+        link.addEventListener('click', (event) => {
+            const href = link.getAttribute('href') || '';
+            const target = href.startsWith('#') ? document.getElementById(href.slice(1)) : null;
+            if (!target) {
+                return;
+            }
+            event.preventDefault();
+            setActiveSectionLink(link, true);
+            spyLocked = true;
+            target.scrollIntoView({
+                behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
+                block: 'start'
+            });
+            if (window.history && window.history.pushState) {
+                window.history.pushState(null, '', href);
+            }
+            lastHandledHash = href;
+        });
+    });
+
+    let lastHandledHash = null;
+
+    function applyHashRoute(force = false) {
+        const hash = window.location.hash;
+        if (!force && hash === lastHandledHash) {
+            return;
+        }
+        lastHandledHash = hash;
+
+        if (hash === '#webgis') {
+            switchTab('webgis-tab');
+            scrollToTop();
+            return;
+        }
+
+        const cvTab = document.getElementById('cv-tab');
+        const cvWasInactive = cvTab && !cvTab.classList.contains('active');
+        if (cvWasInactive) {
+            switchTab('cv-tab');
+        }
+
+        const link = sectionLinks.find((item) => item.getAttribute('href') === hash);
+        const target = hash.startsWith('#') ? document.getElementById(hash.slice(1)) : null;
+        if (link && target && sectionMenu && !sectionMenu.hidden) {
+            setActiveSectionLink(link, true);
+            spyLocked = true;
+            if (cvWasInactive) {
+                window.requestAnimationFrame(() => scrollToSection(target));
+            } else {
+                scrollToSection(target);
+            }
+            return;
+        }
+
+        if (!hash) {
+            scrollToTop();
+        }
+    }
+
+    window.addEventListener('popstate', () => {
+        applyHashRoute();
+    });
+
+    window.addEventListener('hashchange', () => {
+        applyHashRoute();
+    });
+
+    window.addEventListener('scroll', () => {
+        if (scrollTicking) {
+            return;
+        }
+        scrollTicking = true;
+        window.requestAnimationFrame(() => {
+            scrollTicking = false;
+            if (!spyLocked) {
+                updateActiveSectionLink();
+            }
+        });
+    }, { passive: true });
+
+    window.addEventListener('wheel', releaseSpyLock, { passive: true });
+    window.addEventListener('touchstart', releaseSpyLock, { passive: true });
+    window.addEventListener('pointerdown', releaseSpyLock);
+    window.addEventListener('keydown', (event) => {
+        if (scrollKeys.includes(event.key)) {
+            releaseSpyLock();
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        updateHeaderMetrics();
+        spyLocked = false;
+        updateActiveSectionLink();
+    });
+
+    if (typeof ResizeObserver !== 'undefined' && pageHeader) {
+        const headerObserver = new ResizeObserver(updateHeaderMetrics);
+        headerObserver.observe(pageHeader);
+    }
+
+    window.addEventListener('load', () => {
+        updateHeaderMetrics();
+        updateActiveSectionLink();
+    });
+
+    updateHeaderMetrics();
+    updateActiveSectionLink();
 
     // ----------------------------------------------------
     // OpenLayers WebGIS Dashboard Logic
@@ -50,33 +350,37 @@ document.addEventListener('DOMContentLoaded', () => {
     // Choropleth Styling and Classification Rules
     // ----------------------------------------------------
 
-    // Get colors matching classifications
-    function getColor(value, theme) {
-        if (theme === 'density') {
-            // Density breaks: 61, 115, 138, 192, 230, 301, 635
-            return value > 500 ? '#800026' : // Madhesh (635)
-                   value > 300 ? '#e31a1c' : // Bagmati (301)
-                   value > 200 ? '#fc4e2a' : // Lumbini (230)
-                   value > 150 ? '#fd8d3c' : // Koshi (192)
-                   value > 100 ? '#feb24c' : // Sudurpashchim (138), Gandaki (115)
-                                 '#fed976';  // Karnali (61)
-        } else if (theme === 'forest') {
-            // Forest breaks: 26.0, 39.5, 40.5, 41.5, 45.0, 53.0, 57.0
-            return value > 55 ? '#005a32' : // Sudurpashchim (57%)
-                   value > 50 ? '#238443' : // Bagmati (53%)
-                   value > 43 ? '#41ab5d' : // Koshi (45%)
-                   value > 40 ? '#78c679' : // Karnali (41.5%), Lumbini (40.5%)
-                   value > 30 ? '#addd8e' : // Gandaki (39.5%)
-                                '#d9f0a3';  // Madhesh (26.0%)
-        } else {
-            // Tourism Index breaks: 60, 65, 70, 75, 90, 95, 98
-            return value > 97 ? '#4a1486' : // Gandaki (98)
-                   value > 93 ? '#6a51a3' : // Bagmati (95)
-                   value > 85 ? '#807dba' : // Lumbini (90)
-                   value > 73 ? '#9e9ac8' : // Koshi (75)
-                   value > 62 ? '#bcbddc' : // Karnali (70), Sudurpashchim (65)
-                                '#dadaeb';  // Madhesh (60)
+    const themes = {
+        density: {
+            property: 'density',
+            title: 'Pop. Density (/km²)',
+            unit: '',
+            breaks: [500, 300, 200, 150, 100],
+            colors: ['#800026', '#e31a1c', '#fc4e2a', '#fd8d3c', '#feb24c'],
+            lowColor: '#fed976'
+        },
+        forest: {
+            property: 'forest_cover',
+            title: 'Forest Cover (%)',
+            unit: '%',
+            breaks: [55, 50, 43, 40, 30],
+            colors: ['#005a32', '#238443', '#41ab5d', '#78c679', '#addd8e'],
+            lowColor: '#d9f0a3'
+        },
+        tourism: {
+            property: 'tourism_index',
+            title: 'Tourism Index (1-100)',
+            unit: '',
+            breaks: [97, 93, 85, 73, 62],
+            colors: ['#4a1486', '#6a51a3', '#807dba', '#9e9ac8', '#bcbddc'],
+            lowColor: '#dadaeb'
         }
+    };
+
+    function getColor(value, theme) {
+        const config = themes[theme] || themes.tourism;
+        const index = config.breaks.findIndex((limit) => value > limit);
+        return index === -1 ? config.lowColor : config.colors[index];
     }
 
     function hexToRgba(hex, alpha) {
@@ -88,7 +392,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let hoveredFeature = null;
     let selectedFeature = null;
-    let pointerOverControl = false;
     const styleCache = {};
 
     function getFeatureKind(feature) {
@@ -134,12 +437,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function getProvinceStyle(color, state) {
         const cacheKey = `province|${color}|${state}`;
         if (!styleCache[cacheKey]) {
-            const isHover = state === 'hover';
-            const isSelected = state === 'selected';
+            const alpha = state === 'selected' ? 0.95 : state === 'hover' ? 0.9 : 0.8;
             styleCache[cacheKey] = new ol.style.Style({
-                fill: new ol.style.Fill({
-                    color: hexToRgba(color, isSelected ? 0.95 : isHover ? 0.9 : 0.8)
-                }),
+                fill: new ol.style.Fill({ color: hexToRgba(color, alpha) }),
                 stroke: createOutlineStroke(state),
                 zIndex: getInteractionZIndex(state)
             });
@@ -150,16 +450,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Dynamic style function for GeoJSON polygons
     function styleFeature(feature) {
         const theme = themeSelect.value;
-        let value;
-        if (theme === 'density') {
-            value = feature.get('density');
-        } else if (theme === 'forest') {
-            value = feature.get('forest_cover');
-        } else {
-            value = feature.get('tourism_index');
-        }
-
-        const color = getColor(value, theme);
+        const config = themes[theme] || themes.tourism;
+        const color = getColor(feature.get(config.property), theme);
         return getProvinceStyle(color, getInteractionState(feature));
     }
 
@@ -313,17 +605,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Custom Basemap Toggler Buttons
     const basemapButtons = document.querySelectorAll('.basemap-btn');
     basemapButtons.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            // Remove active class
-            basemapButtons.forEach(b => b.classList.remove('active'));
-            // Add active class to clicked button
-            e.currentTarget.classList.add('active');
-
-            const selectedStyle = e.currentTarget.getAttribute('data-style');
-
-            // Hide all basemaps and show selected one
-            Object.keys(basemaps).forEach(key => {
-                basemaps[key].setVisible(key === selectedStyle);
+        btn.addEventListener('click', () => {
+            basemapButtons.forEach(b => b.classList.toggle('active', b === btn));
+            Object.entries(basemaps).forEach(([name, layer]) => {
+                layer.setVisible(name === btn.dataset.style);
             });
         });
     });
@@ -349,6 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
             infoPanelElement,
             legendPanelElement,
             boundaryControlElement,
+            document.querySelector('.map-theme-panel'),
             document.querySelector('.ol-zoom'),
             document.querySelector('.basemap-toggle-container')
         ].filter(Boolean);
@@ -523,7 +809,7 @@ document.addEventListener('DOMContentLoaded', () => {
         view.animate({
             center: view.getConstrainedCenter(center, resolution),
             zoom: targetZoom,
-            duration: options.duration !== undefined ? options.duration : ANIMATION_DURATION,
+            duration: ANIMATION_DURATION,
             easing: easeInOutCubic
         });
     }
@@ -652,26 +938,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function isPointerOverControl(evt) {
         const target = evt.originalEvent && evt.originalEvent.target;
-        if (target instanceof Element) {
-            return Boolean(target.closest('.ol-control, .basemap-toggle-container'));
-        }
-        return pointerOverControl;
+        return target instanceof Element &&
+            Boolean(target.closest('.ol-control, .basemap-toggle-container'));
     }
 
     map.on('pointermove', (evt) => {
-        if (evt.dragging) {
-            setHoveredFeature(null);
-            return;
-        }
-        if (isPointerOverControl(evt)) {
-            setHoveredFeature(null);
-            return;
-        }
-        setHoveredFeature(getFeatureAtPixel(evt.pixel));
+        const hovered = evt.dragging || isPointerOverControl(evt)
+            ? null
+            : getFeatureAtPixel(evt.pixel);
+        setHoveredFeature(hovered);
     });
 
     map.getViewport().addEventListener('mouseleave', () => {
-        pointerOverControl = false;
         setHoveredFeature(null);
     });
 
@@ -699,6 +977,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const infoPanelElement = document.createElement('div');
     infoPanelElement.className = 'ol-control map-info-panel';
 
+    function buildInfoTable(rows) {
+        const cells = rows
+            .map(([label, value]) => `<tr><td>${label}</td><td>${value}</td></tr>`)
+            .join('');
+        return `<table>${cells}</table>`;
+    }
+
     const infoPanel = new ol.control.Control({ element: infoPanelElement });
     infoPanel.update = function (props) {
         if (!props) {
@@ -711,63 +996,25 @@ document.addEventListener('DOMContentLoaded', () => {
             const areaText = props.area.toLocaleString(undefined, {
                 maximumFractionDigits: 2
             });
-            infoPanelElement.innerHTML = `<h4>Boundary Statistics</h4>
-                <table>
-                    <tr>
-                        <td>Name:</td>
-                        <td>${props.name}</td>
-                    </tr>
-                    <tr>
-                        <td>Type:</td>
-                        <td>${props.featureType}</td>
-                    </tr>
-                    <tr>
-                        <td>District:</td>
-                        <td>${props.district}</td>
-                    </tr>
-                    <tr>
-                        <td>Province:</td>
-                        <td>${props.province}</td>
-                    </tr>
-                    <tr>
-                        <td>Area:</td>
-                        <td>${areaText} km²</td>
-                    </tr>
-                </table>`;
+            infoPanelElement.innerHTML = '<h4>Boundary Statistics</h4>' + buildInfoTable([
+                ['Name:', props.name],
+                ['Type:', props.featureType],
+                ['District:', props.district],
+                ['Province:', props.province],
+                ['Area:', `${areaText} km²`]
+            ]);
             return;
         }
 
-        infoPanelElement.innerHTML = '<h4>Province Statistics</h4>' +
-            `<table>
-                <tr>
-                    <td>Province Name:</td>
-                    <td>${props.name}</td>
-                </tr>
-                <tr>
-                    <td>Code:</td>
-                    <td>${props.adm_code}</td>
-                </tr>
-                <tr>
-                    <td>Population (2021):</td>
-                    <td>${props.population.toLocaleString()}</td>
-                </tr>
-                <tr>
-                    <td>Area:</td>
-                    <td>${props.area.toLocaleString()} km²</td>
-                </tr>
-                <tr>
-                    <td>Pop. Density:</td>
-                    <td>${props.density} / km²</td>
-                </tr>
-                <tr>
-                    <td>Forest Cover:</td>
-                    <td>${props.forest_cover}%</td>
-                </tr>
-                <tr>
-                    <td>Tourism Index:</td>
-                    <td>${props.tourism_index} / 100</td>
-                </tr>
-            </table>`;
+        infoPanelElement.innerHTML = '<h4>Province Statistics</h4>' + buildInfoTable([
+            ['Province Name:', props.name],
+            ['Code:', props.adm_code],
+            ['Population (2021):', props.population.toLocaleString()],
+            ['Area:', `${props.area.toLocaleString()} km²`],
+            ['Pop. Density:', `${props.density} / km²`],
+            ['Forest Cover:', `${props.forest_cover}%`],
+            ['Tourism Index:', `${props.tourism_index} / 100`]
+        ]);
     };
     infoPanel.update();
     map.addControl(infoPanel);
@@ -779,44 +1026,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const legendPanel = new ol.control.Control({ element: legendPanelElement });
     legendPanel.update = function () {
         const theme = themeSelect.value;
-        let title = '';
-        let grades = [];
+        const config = themes[theme] || themes.tourism;
+        const grades = [0, ...config.breaks.slice().reverse()];
 
-        if (theme === 'density') {
-            title = 'Pop. Density (/km²)';
-            grades = [0, 100, 150, 200, 300, 500];
-        } else if (theme === 'forest') {
-            title = 'Forest Cover (%)';
-            grades = [0, 30, 40, 43, 50, 55];
-        } else {
-            title = 'Tourism Index (1-100)';
-            grades = [0, 62, 73, 85, 93, 97];
-        }
-
-        let html = `<h4>${title}</h4>`;
-
-        for (let i = 0; i < grades.length; i++) {
-            const from = grades[i];
-            const to = grades[i + 1];
-            // Get midpoint or base value for coloring
-            const colorVal = from + 1;
-            const color = getColor(colorVal, theme);
-
-            // Format labels
-            let labelText = '';
-            if (theme === 'density') {
-                labelText = to ? `${from} &ndash; ${to}` : `${from}+`;
-            } else if (theme === 'forest') {
-                labelText = to ? `${from}% &ndash; ${to}%` : `${from}%+`;
-            } else {
-                labelText = to ? `${from} &ndash; ${to}` : `${from}+`;
-            }
+        let html = `<h4>${config.title}</h4>`;
+        grades.forEach((from, index) => {
+            const to = grades[index + 1];
+            const color = getColor(from + 1, theme);
+            const label = to
+                ? `${from}${config.unit} &ndash; ${to}${config.unit}`
+                : `${from}${config.unit}+`;
 
             html += `<div class="legend-item">
                 <span class="legend-color-box" style="background:${color}"></span>
-                <span>${labelText}</span>
+                <span>${label}</span>
             </div>`;
-        }
+        });
 
         legendPanelElement.innerHTML = html;
     };
@@ -902,13 +1127,13 @@ document.addEventListener('DOMContentLoaded', () => {
     tagSourceFeatures(municipalityBoundarySource, 'municipality');
 
     // Prevent map hover/highlight from firing through control overlays
-    map.getViewport().querySelectorAll('.ol-control').forEach(control => {
+    const mapControlOverlays = [
+        ...map.getViewport().querySelectorAll('.ol-control'),
+        ...document.querySelectorAll('.map-wrapper > .ol-control')
+    ];
+    mapControlOverlays.forEach(control => {
         control.addEventListener('pointerenter', () => {
-            pointerOverControl = true;
             setHoveredFeature(null);
-        });
-        control.addEventListener('pointerleave', () => {
-            pointerOverControl = false;
         });
     });
 
@@ -931,7 +1156,15 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        map.getView().fit(extent, { padding: getResponsivePadding(extent) });
+        const view = map.getView();
+        view.fit(extent, { padding: getResponsivePadding(extent) });
+
+        const center = view.getCenter();
+        const resolution = view.getResolution();
+        view.setCenter([
+            center[0] + (35 * resolution),
+            center[1] - (35 * resolution)
+        ]);
     }
 
     // Initialize the GeoJSON layer using the global variable `nepalProvincesData`
@@ -953,8 +1186,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Trigger update when dropdown changes
     themeSelect.addEventListener('change', () => {
-        vectorLayer.setStyle(styleFeature);
         vectorLayer.changed();
         legendPanel.update();
     });
+
+    if (window.location.hash === '#webgis') {
+        applyHashRoute(true);
+    } else {
+        lastHandledHash = window.location.hash;
+    }
 });

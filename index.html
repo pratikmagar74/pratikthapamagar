@@ -31,13 +31,21 @@
                     <span class="logo-title">Geomatics Engineer</span>
                 </div>
             </div>
-            <nav>
+            <nav class="header-nav">
+                <ul class="section-menu" id="section-menu">
+                    <li><a class="section-link active" href="#about" aria-current="true">About</a></li>
+                    <li><a class="section-link" href="#skills">Skills</a></li>
+                    <li><a class="section-link" href="#experience">Experience</a></li>
+                    <li><a class="section-link" href="#projects">Projects</a></li>
+                    <li><a class="section-link" href="#education">Education</a></li>
+                    <li><a class="section-link" href="#languages">Languages</a></li>
+                </ul>
                 <ul class="nav-menu">
                     <li class="nav-item active">
-                        <button data-tab="cv-tab">CV</button>
+                        <a href="/" data-tab="cv-tab">CV</a>
                     </li>
                     <li class="nav-item">
-                        <button data-tab="webgis-tab">WebGIS Dashboard</button>
+                        <a href="#webgis" data-tab="webgis-tab">WebGIS Dashboard</a>
                     </li>
                 </ul>
             </nav>
@@ -139,7 +147,7 @@
                 <div class="profile-main">
                     
                     <!-- Professional Summary -->
-                    <section class="cv-section">
+                    <section class="cv-section" id="about">
                         <div class="section-title-wrapper">
                             <div class="section-icon">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -155,7 +163,7 @@
                     </section>
 
                     <!-- Categorized Skills -->
-                    <section class="cv-section">
+                    <section class="cv-section" id="skills">
                         <div class="section-title-wrapper">
                             <div class="section-icon">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -267,7 +275,7 @@
                     </section>
 
                     <!-- Work Experience -->
-                    <section class="cv-section">
+                    <section class="cv-section" id="experience">
                         <div class="section-title-wrapper">
                             <div class="section-icon">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -298,7 +306,7 @@
                     </section>
 
                     <!-- Academic and Project History -->
-                    <section class="cv-section">
+                    <section class="cv-section" id="projects">
                         <div class="section-title-wrapper">
                             <div class="section-icon">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -405,7 +413,7 @@
                     </section>
 
                     <!-- Education History -->
-                    <section class="cv-section">
+                    <section class="cv-section" id="education">
                         <div class="section-title-wrapper">
                             <div class="section-icon">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -459,7 +467,7 @@
                     </section>
 
                     <!-- Languages -->
-                    <section class="cv-section">
+                    <section class="cv-section" id="languages">
                         <div class="section-title-wrapper">
                             <div class="section-icon">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -493,16 +501,8 @@
         <section id="webgis-tab" class="tab-content">
             <div class="webgis-container">
                 
-                <!-- Dashboard Control Panel -->
+                <!-- Dashboard Introduction -->
                 <div class="dashboard-controls">
-                    <div class="control-group">
-                        <label for="theme-select" class="control-label">Geospatial Theme:</label>
-                        <select id="theme-select" class="theme-select">
-                            <option value="density" selected>Population Density (2021 Census)</option>
-                            <option value="forest">Forest Cover Percentage (%)</option>
-                            <option value="tourism">Tourism Infrastructure Index</option>
-                        </select>
-                    </div>
                     <div class="dashboard-description">
                         This interactive geospatial dashboard visualizes geographic statistics of Nepal's 7 provinces alongside Sankhuwasabha district and Khandbari municipality boundaries. Hover or click a feature to explore attributes in real-time, use the boundary toggles to show or hide the local layers, and switch the theme dropdown to compare indicators on the choropleth map.
                     </div>
@@ -511,7 +511,17 @@
                 <!-- Map Frame -->
                 <div class="map-wrapper">
                     <div id="map"></div>
-                    
+
+                    <!-- Geospatial Theme Selector Overlay -->
+                    <div class="ol-control map-theme-panel">
+                        <label for="theme-select" class="map-theme-label">Geospatial Theme</label>
+                        <select id="theme-select" class="theme-select">
+                            <option value="density" selected>Population Density (2021 Census)</option>
+                            <option value="forest">Forest Cover Percentage (%)</option>
+                            <option value="tourism">Tourism Infrastructure Index</option>
+                        </select>
+                    </div>
+
                     <!-- Basemap Switcher Panel Overlay -->
                     <div class="basemap-toggle-container">
                         <button class="basemap-btn active" data-style="light">Light</button>
@@ -519,6 +529,22 @@
                         <button class="basemap-btn" data-style="satellite">Satellite</button>
                     </div>
                 </div>
+
+                <!-- Khandbari Hometown Information -->
+                <section class="khandbari-section" aria-labelledby="khandbari-heading">
+                    <div class="khandbari-header">
+                        <div class="khandbari-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 20h18"></path>
+                                <path d="M5 20l5-12 4 8 2-4 3 8"></path>
+                            </svg>
+                        </div>
+                        <div class="khandbari-heading-group">
+                            <h3 id="khandbari-heading" class="khandbari-title">My Hometown – Khandbari</h3>
+                        </div>
+                    </div>
+                    <p class="khandbari-description">Let me take you to my hometown, Khandbari, located in Sankhuwasabha District in eastern Nepal. If you look towards the eastern part of the map, you will find Sankhuwasabha District, and within it, Khandbari Municipality, the place I proudly call home. Surrounded by beautiful green hills, diverse landscapes, and the natural beauty of the eastern Himalayas, Khandbari is a place that I have always been proud to call home. It is not only the district headquarters but also a gateway to the beautiful Makalu region. Growing up with these landscapes has given me a deep appreciation for nature, geography, and the places around me. For me, Khandbari is more than just a place on the map; it is where my roots belong and a place that will always remain close to my heart.</p>
+                </section>
 
             </div>
         </section>

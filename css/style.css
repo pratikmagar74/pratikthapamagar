@@ -4,7 +4,6 @@
 /* CSS Variables for Clean, Neutral, and Professional Palette */
 :root {
     --primary-color: #2563eb;       /* Professional Royal Blue */
-    --primary-hover: #1d4ed8;
     --dark-slate: #0f172a;          /* Dark Text / Main Headers */
     --text-primary: #1e293b;
     --text-secondary: #475569;      /* Subdued Text */
@@ -16,6 +15,11 @@
     --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
     --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -1px rgba(0,0,0,0.04);
     --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    --header-height: 70px;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 /* Global Reset */
@@ -107,55 +111,104 @@ header {
     letter-spacing: -0.02em;
 }
 
-.logo-subtitle {
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: var(--primary-color);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-}
-
 .nav-menu {
     display: flex;
     list-style: none;
     gap: 2rem;
 }
 
-.nav-item button {
+.nav-item a {
+    display: inline-block;
     background: none;
     border: none;
     color: #cbd5e1;
     font-size: 0.95rem;
     font-weight: 500;
+    line-height: normal;
     cursor: pointer;
     padding: 0.5rem 0.25rem;
     position: relative;
     font-family: inherit;
+    text-decoration: none;
     transition: var(--transition);
 }
 
-.nav-item button:hover {
+/* CV Section Links inside Header */
+.header-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+}
+
+.section-menu {
+    display: flex;
+    align-items: center;
+    gap: 1.35rem;
+    list-style: none;
+    padding-right: 1.5rem;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.section-menu[hidden] {
+    display: none;
+}
+
+.section-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.1rem;
+    color: #cbd5e1;
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: var(--transition);
+}
+
+.nav-item a:hover,
+.section-link:hover {
     color: #ffffff;
 }
 
-.nav-item button::after {
+.nav-item a::after,
+.section-link::after {
     content: '';
     position: absolute;
-    bottom: 0;
     left: 0;
+    bottom: 0;
     width: 0;
     height: 2px;
     background-color: #60a5fa;
     transition: var(--transition);
 }
 
-.nav-item.active button {
+.nav-item.active a,
+.section-link.active {
     color: #ffffff;
     font-weight: 600;
 }
 
-.nav-item.active button::after {
+.nav-item.active a::after,
+.section-link.active::after {
     width: 100%;
+}
+
+.nav-item a:focus-visible,
+.section-link:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+#about,
+#skills,
+#experience,
+#projects,
+#education,
+#languages {
+    scroll-margin-top: calc(var(--header-height, 70px) + 1.5rem);
 }
 
 /* Tabs content section container */
@@ -181,14 +234,20 @@ header {
     gap: 3rem;
 }
 
-/* Left Column: Contact info & photo placeholder / logo */
-.profile-sidebar {
+/* Shared CV card styling */
+.profile-sidebar,
+.cv-section,
+.dashboard-controls {
     background-color: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+}
+
+/* Left Column: Contact info & photo placeholder / logo */
+.profile-sidebar {
     padding: 2.5rem 2rem;
     height: fit-content;
-    box-shadow: var(--shadow-sm);
     position: sticky;
     top: 100px;
 }
@@ -208,12 +267,6 @@ header {
     object-fit: cover;
     object-position: center;
     background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
-    color: var(--dark-slate);
-    font-size: 2.5rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     border: 3px solid #f1f5f9;
     box-shadow: var(--shadow-sm);
     margin-bottom: 1.25rem;
@@ -282,11 +335,7 @@ header {
 }
 
 .cv-section {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
     padding: 2.5rem;
-    box-shadow: var(--shadow-sm);
 }
 
 .section-title-wrapper {
@@ -327,10 +376,14 @@ header {
     align-items: start;
 }
 
-.skill-category {
+.skill-category,
+.lang-card {
     background: #f8fafc;
     border: 1px solid var(--border-color);
     border-radius: 8px;
+}
+
+.skill-category {
     padding: 1.25rem;
 }
 
@@ -379,7 +432,8 @@ header {
     grid-column: 1 / -1;
 }
 
-.skill-tag:hover {
+.skill-tag:hover,
+.lang-card:hover {
     border-color: var(--primary-color);
     color: var(--primary-color);
     box-shadow: var(--shadow-sm);
@@ -489,17 +543,8 @@ header {
 .lang-card {
     flex: 1 1 calc(33.333% - 1rem);
     min-width: 180px;
-    background: #f8fafc;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
     padding: 1rem 1.25rem;
     text-align: center;
-}
-
-.lang-card:hover {
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-    box-shadow: var(--shadow-sm);
 }
 
 .lang-name {
@@ -522,28 +567,7 @@ header {
 }
 
 .dashboard-controls {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
     padding: 1.5rem;
-    box-shadow: var(--shadow-sm);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-}
-
-.control-group {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.control-label {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--dark-slate);
 }
 
 .theme-select {
@@ -578,11 +602,13 @@ header {
 .dashboard-description {
     font-size: 0.85rem;
     color: var(--text-secondary);
-    max-width: 600px;
+    max-width: none;
+    width: 100%;
 }
 
 .map-wrapper {
     position: relative;
+    isolation: isolate;
     width: 100%;
     height: 600px;
     border: 1px solid var(--border-color);
@@ -595,12 +621,11 @@ header {
 #map {
     width: 100%;
     height: 100%;
-    z-index: 1;
 }
 
 /* OpenLayers Zoom Control Styling */
 .ol-zoom {
-    top: 10px;
+    top: 130px;
     left: 10px;
     padding: 0;
     background: transparent;
@@ -629,11 +654,6 @@ header {
     transition: var(--transition);
 }
 
-.ol-zoom .ol-zoom-in,
-.ol-zoom .ol-zoom-out {
-    border-radius: 6px;
-}
-
 .ol-zoom button:hover,
 .ol-zoom button:focus {
     background-color: #ffffff;
@@ -652,29 +672,59 @@ header {
     text-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
 }
 
+/* Shared floating map panel styling */
+.map-theme-panel,
+.map-info-panel,
+.map-legend-panel,
+.basemap-toggle-container,
+.boundary-control-panel {
+    font-family: 'Inter', sans-serif;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+}
+
+/* Geospatial Theme Selector Overlay */
+.map-theme-panel {
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    width: 290px;
+    padding: 1rem;
+    box-shadow: var(--shadow-lg);
+    transition: var(--transition);
+}
+
+.map-theme-panel .map-theme-label,
+.map-info-panel h4 {
+    display: block;
+    margin: 0 0 0.5rem 0;
+    padding-bottom: 0.5rem;
+    color: var(--dark-slate);
+    font-size: 1rem;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.map-theme-panel .theme-select {
+    width: 100%;
+    min-width: 0;
+    padding: 0.5rem 1.9rem 0.5rem 0.65rem;
+    font-size: 0.82rem;
+    background-position: right 0.65rem center;
+    background-size: 0.9rem;
+}
+
 /* Custom Floating Info Panel */
 .map-info-panel {
     top: 10px;
     right: 10px;
     padding: 1.25rem;
-    font-family: 'Inter', sans-serif;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
     box-shadow: var(--shadow-lg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
     width: 260px;
-    color: var(--text-primary);
     transition: var(--transition);
-}
-
-.map-info-panel h4 {
-    margin: 0 0 0.5rem 0;
-    color: var(--dark-slate);
-    font-size: 1rem;
-    font-weight: 700;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 0.5rem;
 }
 
 .map-info-panel table {
@@ -712,13 +762,7 @@ header {
     bottom: 2.5em;
     right: 10px;
     padding: 1rem;
-    font-family: 'Inter', sans-serif;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
     box-shadow: var(--shadow-lg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    color: var(--text-primary);
     line-height: 1.4;
     min-width: 180px;
 }
@@ -759,10 +803,6 @@ header {
     bottom: 20px;
     left: 20px;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
     padding: 0.5rem;
     display: flex;
     gap: 0.25rem;
@@ -796,13 +836,7 @@ header {
     bottom: 78px;
     left: 20px;
     padding: 0.75rem;
-    font-family: 'Inter', sans-serif;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
     box-shadow: var(--shadow-md);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    color: var(--text-primary);
     min-width: 190px;
     display: flex;
     flex-direction: column;
@@ -876,6 +910,66 @@ header {
     outline: none;
 }
 
+/* Khandbari Hometown Information */
+.khandbari-section {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.khandbari-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary-color), #60a5fa);
+}
+
+.khandbari-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.khandbari-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background-color: rgba(37, 99, 235, 0.08);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    color: var(--primary-color);
+}
+
+.khandbari-heading-group {
+    min-width: 0;
+}
+
+.khandbari-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--dark-slate);
+}
+
+.khandbari-description {
+    max-width: 78ch;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+}
+
 /* Footer styling */
 footer {
     background-color: var(--dark-slate);
@@ -891,15 +985,40 @@ footer p {
     margin-bottom: 0.5rem;
 }
 
-footer a {
-    color: #ffffff;
-    text-decoration: none;
-    font-weight: 500;
-    transition: var(--transition);
-}
+/* Header section links wrap to a second row below the tabs on narrower screens */
+@media (max-width: 1024px) {
+    .nav-container {
+        height: auto;
+        padding-top: 0.7rem;
+        padding-bottom: 0;
+    }
 
-footer a:hover {
-    color: var(--primary-color);
+    .header-nav {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: end;
+        row-gap: 0.15rem;
+    }
+
+    .nav-menu {
+        order: 1;
+    }
+
+    .section-menu {
+        order: 2;
+        max-width: 100%;
+        gap: 1.2rem;
+        padding: 0 0 0.7rem;
+        border-right: none;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .section-menu::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 /* Responsive adjustment */
@@ -916,6 +1035,28 @@ footer a:hover {
     
     .map-wrapper {
         height: 500px;
+    }
+
+    .map-theme-panel {
+        width: 270px;
+        padding: 0.7rem 0.8rem;
+    }
+
+    .map-theme-panel .map-theme-label {
+        margin-bottom: 0.35rem;
+        padding-bottom: 0.35rem;
+        font-size: 0.85rem;
+    }
+
+    .map-theme-panel .theme-select {
+        padding: 0.4rem 1.75rem 0.4rem 0.55rem;
+        font-size: 0.78rem;
+        background-position: right 0.55rem center;
+        background-size: 0.82rem;
+    }
+
+    .ol-zoom {
+        top: 106px;
     }
 
     .map-info-panel {
@@ -951,12 +1092,37 @@ footer a:hover {
     .nav-container {
         flex-direction: column;
         height: auto;
-        padding: 1rem 0;
-        gap: 1rem;
+        padding: 0.85rem 0 0.9rem;
+        gap: 0.75rem;
+    }
+
+    .header-nav {
+        flex: none;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
     }
     
     .nav-menu {
+        order: 1;
         gap: 1rem;
+    }
+
+    .section-menu {
+        order: 2;
+        width: 100%;
+        max-width: 100%;
+        justify-content: flex-start;
+        gap: 1.15rem;
+        padding: 0 1rem 0.15rem;
+        overflow-x: auto;
+    }
+
+    .section-link {
+        padding: 0.35rem 0;
+        font-size: 0.82rem;
     }
     
     .skills-grid {
@@ -977,13 +1143,28 @@ footer a:hover {
         width: 100%;
     }
     
-    .dashboard-controls {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    
     .theme-select {
         width: 100%;
+    }
+
+    .map-theme-panel {
+        top: 8px;
+        left: 8px;
+        width: min(264px, calc(100% - 16px));
+        padding: 0.6rem 0.7rem;
+    }
+
+    .map-theme-panel .map-theme-label {
+        margin-bottom: 0.35rem;
+        padding-bottom: 0.35rem;
+        font-size: 0.8rem;
+    }
+
+    .map-theme-panel .theme-select {
+        padding: 0.35rem 1.65rem 0.35rem 0.55rem;
+        font-size: 0.75rem;
+        background-position: right 0.5rem center;
+        background-size: 0.8rem;
     }
 
     .map-info-panel {
@@ -1019,7 +1200,7 @@ footer a:hover {
     }
 
     .ol-zoom {
-        top: 8px;
+        top: 98px;
         left: 8px;
     }
 
@@ -1064,5 +1245,50 @@ footer a:hover {
     .boundary-control-panel .boundary-zoom-btn {
         padding: 0.35rem 0.45rem;
         font-size: 0.68rem;
+    }
+
+    .khandbari-section {
+        padding: 1.25rem;
+    }
+
+    .khandbari-header {
+        align-items: flex-start;
+        gap: 0.8rem;
+        margin-bottom: 1rem;
+    }
+
+    .khandbari-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .khandbari-title {
+        font-size: 1.15rem;
+    }
+
+    .khandbari-description {
+        font-size: 0.85rem;
+        line-height: 1.7;
+    }
+}
+
+@media (max-width: 540px) {
+    .map-wrapper {
+        height: 580px;
+    }
+
+    .map-info-panel {
+        top: 98px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .section-link,
+    .section-link::after {
+        transition: none;
     }
 }
